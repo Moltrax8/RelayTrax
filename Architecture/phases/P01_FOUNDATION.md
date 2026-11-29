@@ -4,7 +4,7 @@ Depends on P00 software gate. Owns core domain/data/security and DI composition.
 
 ## Files
 
-`core/domain/.../model/{Ids,Consent,SafeNotice,Delivery,Failures,Limits,Settings,MonitoringState,TokenRecord,PolicyVersions,FieldAad}.kt`, `.../ports/{Clock,MonotonicClock,IdFactory,DispatcherProvider,SettingsStore,ConsentStore,RecipientStore,SmsRuleStore,EventRepository,DeliveryRepository,HistoryStore,UpdateHistoryStore,SecretVault,FieldCipher,KeyedHasher,AuthorityChangeBus,LocalResetUseCase}.kt`; `core/data/.../db/{RelayDatabase,Entities,Daos,Migrations}.kt`; `.../repository/`; `core/security/.../{KeystoreVault,KeystoreFieldCipher,KeystoreKeyedHasher}.kt`; `app/.../di/AppModule.kt`, backup rules, `schemas/`.
+`core/domain/.../model/{Ids,Consent,SafeNotice,Delivery,Authority,Transport,History,Retention,UpdateHistory,Sms,Failures,Limits,Settings,MonitoringState,TokenRecord,PolicyVersions,FieldAad,EventIdentity}.kt`, `.../ports/{Clock,MonotonicClock,IdFactory,DispatcherProvider,SettingsStore,ConsentStore,RecipientStore,SmsRuleStore,EventRepository,DeliveryRepository,HistoryStore,UpdateHistoryStore,RetentionStore,SecretVault,FieldCipher,KeyedHasher,AuthorityChangeBus,LocalResetUseCase}.kt`; `core/data/.../db/{RelayDatabase,DatabaseFactory,Entities,Daos,Migrations}.kt`; `.../repository/`; `core/security/.../{KeystoreVault,KeystoreFieldCipher,KeystoreKeyedHasher}.kt`; `app/.../di/AppModule.kt`, backup rules, `schemas/`.
 
 ## Modules introduced
 
@@ -12,7 +12,7 @@ Depends on P00 software gate. Owns core domain/data/security and DI composition.
 
 ## Ordered steps
 
-1. Add the shared domain types, typed outcomes, validation and fake clock/dispatchers. Define port signatures before Room mapping. Keep the domain free of Android, Room, HTTP and Compose types.
+1. Add the shared domain types, typed outcomes, validation and fake clock/dispatchers. Define the complete repository and security port signatures exactly as listed in `ARCHITECTURE.md` before Room mapping; later phases implement these interfaces and must not widen them. Keep the domain free of Android, Room, HTTP and Compose types. Include the P01 delivery, authority, history, retention and update-history value types so P03/P06/P07/P09 do not need to move or re-declare them.
 2. Create the Room schema with foreign keys, unique indexes, encrypted-field envelopes and exported schemas. Store a keyed HMAC (`sender_key_hash`, `chat_id_hash`) for equality/uniqueness; store randomized ciphertext separately for display/decryption. Test transactional rollback and constraints. Use repository mappings.
 3. Implement DataStore settings exactly as `ARCHITECTURE.md` defines. Centralize defaults and validation in `Limits.kt`. `SettingsStore.update(transform)` performs an atomic validated edit; concurrent writers cannot partially merge sets. A consent change is material when `enabled` changes or the accepted `policyVersion` changes; an idempotent set of the same value does not increment generation. `grantedAt` is the time of the current enable and is `null` while disabled. No generation reuse after revocation.
 4. Implement authenticated encrypted storage via Android Keystore: AES-256-GCM, 12-byte nonce, AAD bound to alias/table/row ID, ciphertext envelope `version || nonce || ciphertext`. Define a `FieldAad(alias, table, rowId)` value object so callers cannot forget the binding. The token record and its generation are serialized as the versioned envelope in `ARCHITECTURE.md` and written as one vault value. Distinguish missing, invalidated and corrupted keys. Exclude sensitive files from backup; fail closed and require local reset if unusable. No plaintext fallback.
@@ -38,9 +38,11 @@ Depends on P00 software gate. Owns core domain/data/security and DI composition.
 | `FieldCipher.decrypt(ciphertext: ByteArray, aad: FieldAad): Outcome<ByteArray>` | typed corruption/key-loss failure |
 | `KeyedHasher.hash(value: String): ByteArray` | HMAC-SHA256 for equality lookup; never a plain unkeyed hash of a phone number or chat ID |
 | `AuthorityChangeBus.emit(change)` / `observe(): Flow<AuthorityChange>` | in-process invalidation signal; startup reconciliation covers process death |
+| `EventIdentity.sms(rawSender, receivedAt, subscriptionId)` / `EventIdentity.call(deviceId, callLogId)` | deterministic HMAC-SHA256 event ID; repeated callbacks and multipart parts resolve to one event; never log input/output |
+| `DeliveryRepository`, `HistoryStore`, `RetentionStore`, `UpdateHistoryStore` | implement the exact interfaces in `ARCHITECTURE.md`; no later method additions without an ADR |
 | `LocalResetUseCase.resetAll(): Outcome<Unit>` | explicit local reset after key loss or migration failure; no automatic or plaintext fallback |
 | `DatabaseFactory.open(): Outcome<RelayDatabase>` | migrations explicit; do not wipe user data on failure |
 
 ## Tests and exit
 
-P01-01 module dependency/build checks; P01-02 schema uniqueness, rollback and migration fixture; P01-03 defaults and concurrent settings update; P01-04 secret round trip, corruption and key loss (instrumented where needed); P01-05 backup exclusions and no plaintext token or raw SMS fields; P01-06 encrypted-field equality/uniqueness uses keyed HMAC and no plaintext sender key or chat identity appears in DB, indexes or logs. All applicable software gates pass; instrumentation evidence separately recorded.
+P01-01 module dependency/build checks and every P01 port signature matches `ARCHITECTURE.md`; P01-02 schema uniqueness, rollback and migration fixture; P01-03 defaults and concurrent settings update; P01-04 secret round trip, corruption and key loss (instrumented where needed); P01-05 backup exclusions and no plaintext token or raw SMS fields; P01-06 encrypted-field equality/uniqueness uses keyed HMAC, deterministic `EventIdentity` is stable for the same source tuple, and no plaintext sender key or chat identity appears in DB, indexes or logs. All applicable software gates pass; instrumentation evidence separately recorded.

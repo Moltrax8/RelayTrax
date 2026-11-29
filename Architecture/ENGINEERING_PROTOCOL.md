@@ -5,7 +5,7 @@
 A phase is ready only when all of the following are true. If any item is missing, fix the specification and add the test expectation first; do not invent behavior in code.
 
 - The phase file, its prerequisites and every acceptance ID have been read.
-- Every type, port and function contract used by the phase exists in `ARCHITECTURE.md` or the phase file, with no unresolved TBD.
+- Every type, port and function contract used by the phase exists in `ARCHITECTURE.md` or the phase file, with no unresolved TBD, and appears in the type introduction map at or before the phase.
 - The phase's module is in the module-introduction order and the dependency DAG stays acyclic.
 - Permission, manifest, foreground-service, backup and notification impacts are identified.
 - Room schema, indexes, foreign keys, migration and deletion behavior are specified.
@@ -66,4 +66,4 @@ Kotlin immutable data types, structured concurrency, cancellation propagation, n
 
 ## Repository bootstrap
 
-The repository is private under the authenticated owner namespace, with `main` as the protected integration branch. The initial commit contains this architecture package, a minimal root README and ignore rules only. Do not commit signing keys, tokens, device data, build outputs or local IDE files. Enable least-privilege Actions permissions; release jobs use a protected environment and owner-authorized signing secrets. Do not create duplicate architecture copies during bootstrap, and do not reintroduce the superseded v1 brief; it remains only in git history at baseline commit `0be27d4`.
+The repository is private under the authenticated owner namespace, with `main` as the integration branch. Enable branch protection when the repository plan supports it; if it does not, record the limitation and still use phase branches, required checks and review by convention. The initial commit contains this architecture package, a minimal root README and ignore rules only. Do not commit signing keys, tokens, device data, build outputs or local IDE files. Enable least-privilege Actions permissions; release jobs use a protected environment and owner-authorized signing secrets. Do not create duplicate architecture copies during bootstrap, and do not reintroduce the superseded v1 brief; it remains only in git history at baseline commit `0be27d4`.

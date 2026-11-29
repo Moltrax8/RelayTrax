@@ -4,7 +4,7 @@ Depends on P01. Owns theme/navigation, onboarding and readiness; later phase scr
 
 ## Files
 
-`core/ui/.../{Theme,StatusChip,ErrorPanel,ConfirmationDialog}.kt`, `app/.../navigation/RelayNavHost.kt`, `app/.../feature/onboarding/{OnboardingScreen,OnboardingViewModel,OnboardingState}.kt`, `app/.../feature/dashboard/`, `core/domain/.../ports/{AppLockController,MonitoringController}.kt`, `core/domain/.../model/{LockState,MonitoringStatus}.kt`, `core/security/.../AndroidAppLockController.kt`, `app/.../security/LockGate.kt`, `core/domain/.../policy/ReadinessPolicy.kt`.
+`core/ui/.../{Theme,StatusChip,ErrorPanel,ConfirmationDialog}.kt`, `app/.../navigation/RelayNavHost.kt`, `app/.../feature/onboarding/{OnboardingScreen,OnboardingViewModel,OnboardingState}.kt`, `app/.../feature/dashboard/`, `core/domain/.../ports/{AppLockController,MonitoringController}.kt`, `core/domain/.../model/{LockState,MonitoringStatus}.kt`, `core/security/.../AndroidAppLockController.kt`, `app/.../security/LockGate.kt`, `app/.../monitoring/UnavailableMonitoringController.kt`, `core/domain/.../policy/ReadinessPolicy.kt`.
 
 ## Modules introduced
 
@@ -14,7 +14,7 @@ Depends on P01. Owns theme/navigation, onboarding and readiness; later phase scr
 
 1. Define the Material 3 theme, system/light/dark mode, accessible typography, navigation routes and state models. Implement the dashboard with an explicitly inactive state.
 2. Onboarding: disclose data categories/destinations, the absence of end-to-end encryption in Telegram bot chats, permission choices, device label and local consent prerequisites. No consent bundled with install or assumed from granting permission. Setup completion is distinct from monitoring enabled.
-3. Implement `ReadinessPolicy` and the `MonitoringController` port. In P02, the production implementation is an explicit `UnavailableMonitoringController` that returns `UNSUPPORTED`; tests use a fake. Start remains unavailable until P08 wiring and the verified permission/consent gate. No mock success in production. Readiness must block an enabled feature whose consent `policyVersion` differs from `PolicyVersions`.
+3. Implement `ReadinessPolicy` and the `MonitoringController` port. In P02, the production implementation is an explicit `UnavailableMonitoringController` that returns `UNSUPPORTED`; tests use a fake. Start remains unavailable until P08 wiring and the verified permission/consent gate. No mock success in production. Readiness must block an enabled feature whose consent `policyVersion` differs from `PolicyVersions`, and must return `POLICY_OUTDATED` rather than treating it as consent. `MonitoringStatus` is introduced here and carries runtime state plus `startedAt`.
 4. Optional local app lock via supported `BiometricPrompt`/device-credential mechanisms. v1 does not implement an app-specific PIN; `LockMethod` is `BIOMETRIC` or `DEVICE_CREDENTIAL`, and the OS credential is the fallback. Default off. Stop is always reachable. Lock state fails closed after process recreation. No plaintext PIN or secret.
 5. Add lifecycle lock behavior. When enabled, apply the route matrix in `ARCHITECTURE.md`; keep emergency stop reachable from the dashboard and notification. Test every guarded and unguarded route, including deep links.
 6. Test navigation, accessibility, denial, local revocation and device-label bounds. Screen previews use synthetic data only.

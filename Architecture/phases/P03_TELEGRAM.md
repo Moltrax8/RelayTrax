@@ -8,7 +8,7 @@ Depends on P02. Owns transport and local recipient approval. Only synthetic test
 
 ## Modules introduced
 
-`:core:telegram`, depending only on `:core:domain`. The `NotificationTransport` port is introduced here in `:core:domain`; P06 consumes it. `:app` injects `TelegramTransport`.
+`:core:telegram`, depending only on `:core:domain`. The `NotificationTransport` port is introduced here in `:core:domain`; P06 consumes it. `:app` injects `TelegramTransport`. `SafeNotice`, `ApprovedDestination`, `SendOutcome`, `AmbiguityReason` and `AuthorityChange` are introduced in P01; this phase defines the transport that consumes them. `RecipientStore` is the P01 port; this phase implements `RoomRecipientStore`.
 
 ## Ordered steps
 
@@ -36,8 +36,8 @@ Depends on P02. Owns transport and local recipient approval. Only synthetic test
 | `PairingCoordinator.cancel(session)` | invalidate pending candidate, acknowledge consumed updates, close session |
 | `RecipientStore.revokeLocally(id): Outcome<AuthorityChange.ApprovalRevoked>` | mark revoked, increment generation, emit the change on `AuthorityChangeBus`; P06 cancels pending deliveries; no later authorized delivery |
 | `DestinationPolicy.check(approval, expectedGeneration): Outcome<Unit>` | deny missing, revoked, stale or nonprivate destination |
-| `NotificationTransport.send(notice, destination): SendOutcome` | typed `SafeNotice` only; verify `destination.expectedTokenGeneration` matches the current token before sending; bound text; success requires a valid acknowledgement; no token in diagnostics |
-| `SyntheticTestUseCase.run(destination): SendOutcome` | fixed fictional payload only; uses `NotificationTransport.send` |
+| `NotificationTransport.send(notice, destination): SendOutcome` | typed `SafeNotice` only; formats through the domain `NoticeFormatter`; verify `destination.expectedTokenGeneration` matches the current token before sending; bound text; success requires a valid acknowledgement; a formatting overflow is permanent `VERIFICATION`; no token in diagnostics |
+| `SyntheticTestUseCase.run(destination): SendOutcome` | fixed fictional `SafeNotice` only; uses `NotificationTransport.send`; no real communications |
 
 `TelegramUpdate` and related JSON DTOs stay inside `:core:telegram`; only `PairingCandidate`, `PairingSession`, `BotIdentity` and `WebhookInfo` cross into the domain.
 
