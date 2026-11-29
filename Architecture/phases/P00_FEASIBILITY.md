@@ -27,7 +27,7 @@ Depends on: none. Owns initial Gradle conventions, diagnostics prototype, capabi
 | `DeviceInfoProvider.read(): DeviceInfo` | API, manufacturer, model, OS build; optional MIUI label; no serial, IMEI or invented root status |
 | `PermissionProbe.snapshot(): CapabilitySnapshot` | independent permission and notification states; missing/unknown reported explicitly |
 | `PermissionProbe.requiredFor(feature): Set<PermissionKind>` | pure feature-to-capability map; optional contact capability not a mandatory gate; call feature requires `READ_CALL_LOG` and `READ_PHONE_STATE`; SMS feature requires `RECEIVE_SMS` |
-| `CapabilityEvaluator.evaluate(snapshot, feature): CapabilityResult` | `Ready`, `Denied`, `Unsupported`, `Unknown`; fail closed for required unknown |
+| `CapabilityEvaluator.evaluate(snapshot, feature): CapabilityResult` | `Ready`, `Denied`, `Unsupported`, `Unknown`; precedence `Unsupported` > `Denied` > `Unknown` > `Ready`; an empty required set or a missing required permission entry is `Unknown`; fail closed for required unknown |
 | `FeasibilityViewModel.refresh()` | refresh on resume and manual action; no implicit permission request |
 | `FeasibilityViewModel.onRequestPermission(feature)` | explicit local UI action, standard platform flow; report result, never bypass |
 
