@@ -1,6 +1,6 @@
 # Architecture and shared contracts
 
-Version 2.3 | Canonical specification. `Architecture/` is the only architecture source of truth. Do not create `docs/ARCHITECTURE.md`, any parallel copy, or reintroduce the superseded v1 brief; that brief is preserved only in git history at baseline commit `0be27d4`. Implementation docs link back here.
+Version 2.4 | Canonical specification. `Architecture/` is the only architecture source of truth. Do not create `docs/ARCHITECTURE.md`, any parallel copy, or reintroduce the superseded v1 brief; that brief is preserved only in git history at baseline commit `0be27d4`. Implementation docs link back here.
 
 ## Gradle modules and introduction order
 
@@ -57,7 +57,7 @@ class Secret private constructor(private val bytes: ByteArray) : AutoCloseable {
   companion object { fun copyOf(bytes: ByteArray): Secret }
 }
 
-class SecretHandle internal constructor(...) : AutoCloseable {
+class SecretHandle(private val secret: Secret) : AutoCloseable {
   fun <T> use(block: (Secret) -> T): T
   override fun close()
   override fun toString(): String = "SecretHandle(redacted)"
@@ -122,8 +122,8 @@ enum class FailureKind {
   PERMISSION_DENIED, UNSUPPORTED, VALIDATION, STORAGE,
   SECRET_UNAVAILABLE, SECRET_CORRUPTED, AUTHENTICATION,
   TRANSIENT_NETWORK, RATE_LIMIT, PERMANENT_DESTINATION, AMBIGUOUS,
-  CONFLICT, NOT_FOUND, QUEUE_FULL, EXPIRED, VERIFICATION, INSTALL,
-  USER_CANCELLED
+  CONFLICT, NOT_FOUND, NO_RECIPIENT, QUEUE_FULL, EXPIRED, VERIFICATION,
+  INSTALL, USER_CANCELLED
 }
 ```
 
@@ -153,18 +153,19 @@ data class RecipientApproval(
   val revokedAt: Instant?
 )
 
-class TokenRecord internal constructor(
-  val generation: TokenGeneration,
+class TokenRecord(
+  val generation: TokenGeneration, // >= 1; generation 0 is the absence of a token
   val replacedAt: Instant,
   private val token: Secret
 ) : AutoCloseable {
+  init { require(generation.value >= 1) { "token generation starts at 1" } }
   fun <T> useToken(block: (ByteArray) -> T): T
   override fun close()
   override fun toString(): String = "TokenRecord(redacted)"
 }
 ```
 
-A token replacement writes the token and its new generation in one authenticated vault record. It never splits them across DataStore and the vault. The record is serialized as a versioned big-endian binary envelope `0x01 || generation(8) || replacedAtEpochMillis(8) || tokenUtf8` and stored as one `Secret`. Generation starts at 1; generation 0 means no token. Consumers that do not need the token use the `TokenAuthority` port and receive only the generation. Re-approving a revoked recipient reuses the same `RecipientId`, sets `APPROVED`, increments `generation`, and updates `approvedAt`; old deliveries carry the old generation and are invalid.
+A token replacement writes the token and its new generation in one authenticated vault record. It never splits them across DataStore and the vault. The record is serialized as a versioned big-endian binary envelope `0x01 || generation(8) || replacedAtEpochMillis(8) || tokenUtf8` and stored as one `Secret`. Generation starts at 1; generation 0 means no token. Consumers that do not need the token use the `TokenAuthority` port and receive only the generation. Re-approving a revoked recipient reuses the same `RecipientId`, sets `APPROVED`, increments `generation`, and updates `approvedAt`; old deliveries carry the old generation and are invalid. `ConsentSnapshot.generation` is 0 for the implicit disabled default and increments by one on each material local change. `RecipientApproval.generation` starts at 1 on first approval and increments on re-approval. Generations are never reused.
 
 ### Safe notices
 
@@ -216,6 +217,7 @@ enum class AmbiguityReason { LEASE_EXPIRED, NETWORK_TIMEOUT, UNKNOWN_ACK }
 data class DeliveryRecord(
   val id: DeliveryId,
   val eventId: EventId,
+  val feature: Feature,             // derived from the events row on read; never duplicated in the deliveries table
   val approvalId: RecipientId,
   val approvalGeneration: Long,
   val consentGeneration: Long,
@@ -311,8 +313,10 @@ sealed interface NoticeDecision {
 }
 
 enum class DenialReason {
-  NO_CONSENT, POLICY_OUTDATED, NO_CAPABILITY, INACTIVE, HISTORICAL, NO_RULE_MATCH,
-  RULE_DISABLED, AMBIGUOUS_SENDER, UNSUPPORTED_CATEGORY, INVALID_INPUT, FUTURE_EVENT
+  NO_CONSENT, POLICY_OUTDATED, NO_CAPABILITY, NOTIFICATION_UNAVAILABLE,
+  MONITORING_UNAVAILABLE, NO_RECIPIENT, NO_TOKEN, INACTIVE, HISTORICAL,
+  NO_RULE_MATCH, RULE_DISABLED, AMBIGUOUS_SENDER, UNSUPPORTED_CATEGORY,
+  INVALID_INPUT, FUTURE_EVENT, UNKNOWN
 }
 ```
 
@@ -379,21 +383,21 @@ These complete the shared signatures. Phase files may add private helpers, but t
 
 ### Type introduction map
 
-A phase may use only a type introduced by itself or an earlier phase. The sections below are grouped by concern, not by phase; this table is the ordering contract.
+A phase may use only a type introduced by itself or an earlier phase. The sections below are grouped by concern, not by phase; this table is the ordering contract. Concrete adapters, Room stores, Compose screens and test-only classes are introduced by the phase whose Files section lists them; this table names the shared contracts and phase-owned domain/policy types.
 
 | Phase | Introduces |
 |---|---|
 | P00 | `Feature`, `PermissionKind`, `CapabilityStatus`, `CapabilityResult`, `CapabilitySnapshot`, `DeviceInfo`, `Outcome`, `Failure`, `FailureKind`, `Clock`, `IdFactory`, `PermissionProbe`, `DeviceInfoProvider`, `CapabilityEvaluator` |
-| P01 | Identity/time value classes, `Secret`, `SecretHandle`, `FieldAad`, `EventIdentity`, `PolicyVersions`, `ConsentSnapshot`, `ApprovalState`, `RecipientApproval`, `TokenRecord`, `NoticeFields`, `SmsFields`, `CallFields`, `SafeNotice`, `CallKind`, `CallField`, `SenderKeyKind`, `SenderKindHint`, `SenderInput`, `SenderKey`, `SenderRule`, `SenderRuleDraft`, `DeliveryState`, `AmbiguityReason`, `DeliveryRecord`, `DeliveryAuthority`, `AuthorityChange`, `AuthoritySnapshot`, `ApprovedDestination`, `SendOutcome`, `InsertResult`, `FanoutResult`, `Cursor`, `HistoryItem`, `HistoryFilter`, `Page`, `LocalStats`, `RetentionKind`, `RetentionCandidate`, `RetentionDecision`, `RetentionDecisionEntry`, `RetentionReport`, `UpdateOutcome`, `UpdateHistoryItem`, `Settings`, `MonitoringState`, `MonitoringIntent`, and the repository/security ports |
-| P02 | `ThemeMode`, `LockMethod`, `LockTimeout`, `GuardedArea`, `LockSession`, `LockState`, `AppLockController`, `MonitoringStatus`, `MonitoringController`, `ReadinessReason`, `Readiness`, `ReadinessInput`, `ReadinessPolicy` |
-| P03 | `NotificationTransport`, `TokenAuthority`, `BotIdentity`, `PairingCandidate`, `PairingState`, `PairingSession`, `WebhookInfo` |
-| P04 | `SenderNormalizer`, `SenderRuleValidator`, `SmsNoticeInput`, `SmsNoticeContext`, `SmsNoticePolicy`, `NoticeDecision`, `DenialReason`, `PlatformNoticeSource`, `NoticeSession`, `SourceApproval`, `PlatformNoticeEvent` with the `Sms` variant, `NoticeFormatter` |
+| P01 | Identity/time value classes, `MonotonicClock`, `DispatcherProvider`, `Secret`, `SecretHandle`, `FieldAad`, `EventIdentity`, `PolicyVersions`, `Limits`, `ConsentSnapshot`, `ApprovalState`, `RecipientApproval`, `TokenRecord`, `NoticeFields`, `SmsFields`, `CallFields`, `SafeNotice`, `CallKind`, `CallField`, `SenderKeyKind`, `SenderKindHint`, `SenderInput`, `SenderKey`, `SenderRule`, `SenderRuleDraft`, `DeliveryState`, `AmbiguityReason`, `DeliveryRecord`, `DeliveryAuthority`, `AuthorityChange`, `AuthoritySnapshot`, `ApprovedDestination`, `SendOutcome`, `InsertResult`, `FanoutResult`, `Cursor`, `HistoryItem`, `HistoryFilter`, `Page`, `LocalStats`, `RetentionKind`, `RetentionCandidate`, `RetentionDecision`, `RetentionDecisionEntry`, `RetentionReport`, `UpdateOutcome`, `UpdateHistoryItem`, `Settings`, `ThemeMode`, `LockMethod`, `LockTimeout`, `MonitoringState`, `MonitoringIntent`, and the repository/security ports |
+| P02 | `GuardedArea`, `LockSession`, `LockState`, `AppLockController`, `MonitoringStatus`, `MonitoringController`, `ReadinessReason`, `Readiness`, `ReadinessInput`, `ReadinessPolicy` |
+| P03 | `NotificationTransport`, `TokenAuthority`, `NoticeFormatter`, `BotIdentity`, `PairingCandidate`, `PairingState`, `PairingSession`, `WebhookInfo` |
+| P04 | `SenderNormalizer`, `SenderRuleValidator`, `SmsNoticeInput`, `SmsNoticeContext`, `SmsNoticePolicy`, `NoticeDecision`, `DenialReason`, `PlatformNoticeSource`, `NoticeSession`, `SourceApproval`, `PlatformNoticeEvent` with the `Sms` variant |
 | P05 | `UnsupportedCallCategory`, `CategoryResult`, `CallCategoryMapper`, `CallSummaryInput`, `CallFieldPolicy`, `CallNoticePolicy`, `CallNoticeContext`, `CallLogWatermark`, `CallLogWatermarkStore`, and the `PlatformNoticeEvent.Call` variant |
 | P06 | `DeliveryEvent`, `DeliveryStateMachine`, `DeliveryAuthorization`, `AuthorizationDecision`, `RetryPolicy`, `RetryDecision`, `DeliveryCoordinator`, `DeliveryWorker`, `QueueScheduler`, `AuthorityProvider`, `JitterSource` |
-| P07 | `HistoryScreen`, `HistoryDetailScreen`, `HistoryViewModel`, `RetentionPolicy`, `RetentionWorker`, `RoomHistoryStore`, `RoomRetentionStore` |
+| P07 | `HistoryScreen`, `HistoryDetailScreen`, `HistoryViewModel`, `SettingsScreen`, `SettingsViewModel`, `RetentionPolicy`, `RetentionWorker`, `RoomHistoryStore`, `RoomRetentionStore` |
 | P08 | `NotificationController`, `PermissionMonitor`, `MiuiDiagnostics`, `BootPolicy`, `BootDecision`, `DiagnosticReport`, and the Android monitoring/source/receiver/service implementations |
 | P09 | `ReleaseManifest`, `ReleaseCandidate`, `InstalledIdentity`, `VerifiedApk`, `InstallHandoff`, `DownloadedApk`, `UpdateDecision`, `SignerTrust`, `VerificationReport`, `ReleaseSource`, `PackageVerifier`, `InstallLauncher`, `UpdatePolicy`, `UpdateCoordinator` |
-| P10 | `SyntheticScenarioHarness`, `ScenarioResult`, `ReleaseMetadata`, `ReleaseManifestGenerator`, `ReleaseArtifactVerifier`, `SafeDiagnostic`, `DiagnosticSanitizer` |
+| P10 | `SyntheticScenarioHarness`, `SyntheticCase`, `ScenarioResult`, `SafeDiagnostic`, `DiagnosticSanitizer`; build-time tool contracts `ReleaseMetadata`, `ReleaseManifestGenerator`, `ReleaseArtifactVerifier` |
 | P11 | `ReleaseEvidence`, `ReleaseAuthorization`, `ReleaseDecision`, `ReleaseGate`, `DeviceTestRecord` |
 
 ### Capability, settings and SMS/call inputs
@@ -465,7 +469,7 @@ data class SmsNoticeContext(
   val monitoringState: MonitoringState,
   val monitoringStartedAt: Instant?,
   val policyVersion: Int,
-  val activationBoundary: Instant,
+  val activationBoundary: Instant, // feature-level max(consent.grantedAt, monitoringStartedAt); policy also requires each rule's enabledAt
   val now: Instant,
   val includeSim: Boolean,
   val phoneRegion: String? // Settings.phoneRegion; used for local numeric normalization
@@ -498,10 +502,10 @@ data class CallNoticeContext(
   val monitoringState: MonitoringState,
   val monitoringStartedAt: Instant?,
   val policyVersion: Int,
-  val activationBoundary: Instant,
+  val activationBoundary: Instant, // max(consent.grantedAt, monitoringStartedAt)
   val watermark: CallLogWatermark?, // null = feature not initialized; policy denies
   val now: Instant,
-  val allowedFields: Set<CallField>
+  val allowedFields: Set<CallField> // computed from settings, capability and the fields this event actually supplied
 )
 
 enum class UnsupportedCallCategory { VOICEMAIL, ANSWERED_EXTERNALLY, UNKNOWN_PLATFORM_VALUE, INVALID }
@@ -518,7 +522,7 @@ sealed interface CategoryResult {
 sealed interface InsertResult {
   data object Inserted : InsertResult
   data object AlreadyPresent : InsertResult
-}
+} // a different payload for the same event identity is Outcome.Failure with FailureKind.CONFLICT, not an InsertResult
 
 sealed interface FanoutResult {
   data class Enqueued(val perRecipient: Map<RecipientId, DeliveryId>) : FanoutResult
@@ -590,6 +594,7 @@ data class RetentionCandidate(
   val recordId: String, // opaque row identity; never a phone number or chat ID
   val kind: RetentionKind,
   val createdAt: Instant,
+  val updatedAt: Instant, // retention anchor: terminal updated_at for deliveries, occurred_at for audit/update rows
   val state: DeliveryState?,
   val leaseUntil: Instant?,
   val expiresAt: Instant?
@@ -699,7 +704,7 @@ sealed interface VerificationReport {
 ```kotlin
 data class Settings(
   val deviceId: DeviceId,
-  val deviceLabel: String,                 // 1..64
+  val deviceLabel: String,                 // 1..64; default "This device" until edited
   val theme: ThemeMode,                    // SYSTEM, LIGHT, DARK
   val phoneRegion: String?,                // ISO 3166-1 alpha-2; null until chosen/derived
   val smsIncludeSim: Boolean,              // default false
@@ -721,7 +726,7 @@ data class Settings(
 )
 ```
 
-`SettingsStore.update(transform: (Settings) -> Outcome<Settings>): Outcome<Settings>` runs a validated atomic DataStore edit; concurrent writers cannot partially merge a set. Reject invalid labels, retention values, regions, call fields/categories, and impossible lock states.
+`SettingsStore.update(transform: (Settings) -> Outcome<Settings>): Outcome<Settings>` runs a validated atomic DataStore edit; concurrent writers cannot partially merge a set. Reject invalid labels, retention values, regions, call fields/categories, and impossible lock states. A call-field set must contain `CATEGORY`; `lastCallLogId` and `lastCallLogDate` are either both null or both non-null; `appLockMethod` is null exactly when app lock is disabled.
 
 ## Persistence
 
@@ -737,7 +742,7 @@ Foreign keys are enabled. Coupled writes use Room transactions. Deletion policy 
 | `audit_events` | `id` PK; `action` TEXT; `result` TEXT; `occurred_at`; `safe_detail` TEXT?; INDEX(`occurred_at`). No bodies, tokens, chat IDs or phone numbers. |
 | `update_history` | `id` PK; `candidate_version_code`; `candidate_version_name`; `outcome`; `occurred_at`; `safe_failure` TEXT?; INDEX(`occurred_at`). |
 
-The Telegram token is not a Room row. `TokenManager` reads/writes one authenticated `TokenRecord` through `SecretVault`; the generation lives inside that record. After any token write, reconcile: cancel deliveries whose `token_generation` differs from the current record. Startup reconciliation covers a crash between the vault write and cancellation.
+The Telegram token is not a Room row. `TokenManager` reads/writes one authenticated `TokenRecord` through `SecretVault`; the generation lives inside that record. After any token write, reconcile: cancel pending/retrying deliveries whose `token_generation` differs from the current record, and turn a sending row with a stale generation into `AMBIGUOUS`. Startup reconciliation covers a crash between the vault write and cancellation.
 
 Encryption keys are Android Keystore AES-256-GCM keys. The lookup HMAC key is a separate Keystore-backed key. Key loss or corruption fails closed with a typed error and a local reset flow; no plaintext fallback. v1 does not rotate the HMAC key; if it is lost, encrypted rules/recipients must be re-entered.
 
@@ -804,7 +809,7 @@ interface RetentionStore {
 }
 ```
 
-`DeliveryRepository.enqueueAll` is idempotent for an identical `(event_id, approval_id)` tuple and returns the existing delivery ID. A different payload for an existing event ID is a `CONFLICT` and rejects the whole fan-out. `save` uses `expectedUpdatedAt` as an optimistic compare-and-set. `RetentionStore.apply` is one transaction per batch and never purges an active lease.
+`DeliveryRepository.enqueueAll` is idempotent for an identical `(event_id, approval_id)` tuple and returns the existing delivery ID. A different payload for an existing event ID is a `CONFLICT` and rejects the whole fan-out as `FanoutResult.Rejected` with `FailureKind.CONFLICT`. `save` uses `expectedUpdatedAt` as an optimistic compare-and-set. `RetentionStore.apply` is one transaction per batch and never purges an active lease; `RetentionStore.nextBatch(EVENT)` returns only events with no referencing delivery.
 
 ## Ports and ownership
 
@@ -825,7 +830,9 @@ interface RetentionStore {
 Review-added port signatures:
 
 ```kotlin
-interface TokenAuthority { fun currentGeneration(): Outcome<TokenGeneration> }
+interface TokenAuthority { fun currentGeneration(): Outcome<TokenGeneration> } // Success(TokenGeneration(0)) when no token exists
+
+interface NotificationTransport { fun send(notice: SafeNotice, destination: ApprovedDestination): SendOutcome }
 
 interface AuthorityProvider {
   fun snapshot(feature: Feature, approvalId: RecipientId): Outcome<AuthoritySnapshot>
@@ -839,7 +846,7 @@ interface AuthorityChangeBus {
 
 fun interface JitterSource { fun nextFactor(): Double } // 0.8..1.2 inclusive
 
-interface NoticeFormatter { fun format(notice: SafeNotice, zone: ZoneId): Outcome<String> } // 1..3,500 UTF-16 units; overflow is a typed failure
+object NoticeFormatter { fun format(notice: SafeNotice, zone: ZoneId): Outcome<String> } // 1..3,500 UTF-16 units; overflow is a typed failure
 
 interface PermissionMonitor { fun observe(): Flow<CapabilitySnapshot> }
 
@@ -884,12 +891,13 @@ Use OkHttp with kotlinx.serialization. Telegram base `https://api.telegram.org`;
 
 ## Delivery semantics
 
-- Fan-out is all-or-nothing per event: `DeliveryRepository.enqueueAll(notice, authorities, now)` validates every destination and the queue cap, inserts the event if absent and all destination rows in one Room transaction, and returns per-recipient results. Never partially fan out. `DeliveryCoordinator.enqueue` is the only production caller and obtains the authority list from `AuthorityProvider.authorities(feature)`, then revalidates every entry.
+- Fan-out is all-or-nothing per event: `DeliveryCoordinator.enqueue(notice)` is the only production caller; it obtains the current authorities from `AuthorityProvider.authorities(notice.feature)`, revalidates every entry, and calls `DeliveryRepository.enqueueAll(notice, authorities, now)`. `enqueueAll` validates every destination and the queue cap, inserts the event if absent and all destination rows in one Room transaction, and returns per-recipient results. It delegates the event insert to `EventRepository.insertIfAbsent` inside the same transaction; production code must not call `EventRepository.insertIfAbsent` separately. An empty authority list returns `FanoutResult.Rejected` with `FailureKind.NO_RECIPIENT` and inserts nothing. Never partially fan out.
+- `enqueue` and `enqueueAll` report business rejections (no recipient, queue full, conflicting payload, policy denial) as `Outcome.Success(FanoutResult.Rejected(failure))`; `Outcome.Failure` is reserved for storage or infrastructure errors that prevent the transaction. Callers branch on `FanoutResult.Rejected.failure.kind`, not on `Outcome.Failure`, for these cases. A policy or authority mismatch during enqueue is `FanoutResult.Rejected` with `FailureKind.VALIDATION` and a safe message. When the delegated `EventRepository.insertIfAbsent` reports `Outcome.Failure` with `FailureKind.CONFLICT`, `enqueueAll` converts it to `FanoutResult.Rejected` with `FailureKind.CONFLICT`; direct callers of `insertIfAbsent` still see the failure.
 - An identical `(eventId, approvalId)` re-enqueue is idempotent and returns the existing `DeliveryId`. A different `SafeNotice` payload for an existing `eventId` is a `CONFLICT` and rejects the whole fan-out; it never overwrites an event.
-- Queue cap is 1,000 outstanding destination deliveries (`PENDING`, `SENDING`, `RETRYING`, `AMBIGUOUS`). A full queue returns `QUEUE_FULL`; never silently drop.
-- State transitions: `PENDING`/`RETRYING` -> `SENDING` -> `SENT`/`RETRYING`/`FAILED`/`AMBIGUOUS`/`CANCELLED`; `PENDING`/`RETRYING` -> `CANCELLED`/`EXPIRED`; `FAILED` -> `PENDING` only on an explicit confirmed manual retry; `AMBIGUOUS` -> `FAILED`/`CANCELLED` or `PENDING` on an explicit duplicate-risk-acknowledged manual retry. `SENT`/`CANCELLED`/`EXPIRED` never become pending.
+- Queue cap is 1,000 outstanding destination deliveries (`PENDING`, `SENDING`, `RETRYING`, `AMBIGUOUS`). A full queue returns `FanoutResult.Rejected` with `FailureKind.QUEUE_FULL`; never silently drop.
+- State transitions: `PENDING`/`RETRYING` -> `SENDING` -> `SENT`/`RETRYING`/`FAILED`/`AMBIGUOUS`; `PENDING`/`RETRYING` -> `CANCELLED`/`EXPIRED`; `SENDING` never becomes `CANCELLED` directly (a cancel becomes `AMBIGUOUS`); `FAILED` -> `PENDING` only on an explicit confirmed manual retry; `AMBIGUOUS` -> `FAILED`/`CANCELLED` or `PENDING` on an explicit duplicate-risk-acknowledged manual retry. `SENT`/`CANCELLED`/`EXPIRED` never become pending. `DeliveryRecord.feature` is read from the events row; the deliveries table does not duplicate it.
 - Claim is a transactional lease. A stale lease becomes `AMBIGUOUS` if an external request might have occurred. Completion is compare-and-set against the active lease. No exactly-once claim.
-- Authorization is re-checked at dequeue and immediately before dispatch against the current consent generation, approval generation, token generation, policy version, monitoring state and capability snapshot. Mismatch cancels or blocks; unknown denies.
+- Authorization is re-checked at dequeue and immediately before dispatch against the current consent generation, approval generation, token generation, policy version, monitoring state and capability snapshot. Mismatch cancels or blocks; unknown denies. `DEGRADED` is allowed only when the feature's own capability is ready; `INACTIVE`, `STARTING`, `STOPPING` and `BLOCKED` deny.
 - `DeliveryCoordinator.cancelInvalidated(change)` maps changes explicitly: `ConsentChanged(feature)` cancels pending rows for that feature; `ApprovalRevoked(id)` cancels that approval; `TokenReplaced` cancels rows with the old token generation; `PolicyChanged` cancels rows with the old policy version; `MonitoringStopped` cancels all pending rows. `SENDING` rows become `AMBIGUOUS`, never silently resent.
 - Retry: base 30 s, factor 2, cap 1 h, jitter +/-20%, honor server `retry_after`, maximum 8 automatic attempts, expiry 7 days. `attempt` is the count of completed automatic sends and starts at 0; a send that returns a retryable failure increments it before scheduling. No busy loops. Work input contains IDs only, never payloads or tokens.
 - Manual retry is allowed only for `FAILED` or `AMBIGUOUS`, before `expiresAt`, when current authorization permits, and while `manualRetryCount < 3`. `DeliveryCoordinator.retryManually(id, duplicateRiskAcknowledged)` loads the row, applies `DeliveryStateMachine.transition(..., ManualRetry)`, and saves with the expected `updatedAt`. It increments `manualRetryCount`, resets `attempt` to 0, sets `PENDING`, clears the lease and `safeError`, and keeps the original `expiresAt`. An `AMBIGUOUS` retry requires explicit duplicate-risk acknowledgement. It is a new audited attempt, never a rewrite of sent evidence.
@@ -943,10 +951,11 @@ Contact and number are sanitized and bounded to 128 characters; `ruleLabel` and 
 
 | Record | Rule |
 |---|---|
-| `PENDING`, `SENDING`, `RETRYING` | Keep until terminal or until `expiresAt`; at expiry return `Expire` (state `EXPIRED`). Never delete while a lease is active. |
+| `PENDING`, `RETRYING` | Keep until terminal or until `expiresAt`; at expiry return `Expire` (state `EXPIRED`). Never delete while a lease is active. |
+| `SENDING` | Never expire or delete; keep the row until P06 recovers a stale lease to `AMBIGUOUS`. |
 | `AMBIGUOUS` | Keep until the user resolves it or explicitly clears it; never auto-delete as an unresolved delivery. |
 | `SENT`, `FAILED`, `CANCELLED`, `EXPIRED` | Delete after `retentionDays` measured from the terminal `updatedAt`. |
-| `events` | Delete only when no delivery references it; cascade is explicit, never a blind table wipe. |
+| `events` | Delete an unreferenced event after `retentionDays` measured from `createdAt`; never delete while a delivery references it. `RetentionStore.nextBatch(EVENT)` returns only unreferenced events; the FK RESTRICT enforces the rule. |
 | `audit_events` | Delete after 30 days. |
 | `update_history` | Delete after 30 days. |
 
@@ -955,7 +964,7 @@ Contact and number are sanitized and bounded to 128 characters; `ruleLabel` and 
 ## Foreground service and degraded monitoring
 
 - API 29-33: the `dataSync` foreground service may run while monitoring is active, with the persistent visible notification and stop action.
-- API 34+: `dataSync` is time-limited by the OS. When the system signals timeout, the service must stop, set `DEGRADED`, keep the manifest `SMS_RECEIVED` receiver active if permission allows, and schedule `CallLogReconciliationWorker` at the platform minimum periodic interval (15 minutes) to read only new call-log rows above the watermark. No restart loop, no hidden service, no permission bypass.
+- API 34+: `dataSync` is time-limited by the OS. When the system signals timeout, the service must stop and re-evaluate: `DEGRADED` when at least one enabled feature remains healthy, otherwise `BLOCKED`; keep the manifest `SMS_RECEIVED` receiver active if permission allows, and the app composition then schedules `CallLogReconciliationWorker` at the platform minimum periodic interval (15 minutes) to read only new call-log rows above the watermark. No restart loop, no hidden service, no permission bypass.
 - In `DEGRADED`, SMS notices may continue through the manifest receiver; call summaries are best-effort and visibly delayed. The UI must say which feature is degraded and keep stop reachable.
 - `MonitoringState.DEGRADED` means at least one enabled feature is healthy while at least one enabled feature is blocked or delayed. If no enabled feature is healthy, the state is `BLOCKED`.
 - A user stop cancels the reconciliation worker, closes all sessions and clears the indicator. The app never labels a suspended feature as active.
@@ -1011,12 +1020,12 @@ Centralize in `Limits.kt`; test boundary values; revise only through an ADR. The
 | SMS rules per device | 500 |
 | Rule label | 1-64 characters |
 | Raw sender input | 1-64 characters |
+| Short code | 3-8 digits |
 | Canonical alphanumeric sender | 1-32 characters |
 | Notice text | 1-3,500 UTF-16 units |
 | Pairing session / candidates / poll | 5 min / 5 / 2 s |
 | Call-log reconciliation interval (degraded) | 15 min platform minimum |
 | Call-log reconciliation batch | 50 rows |
-| SMS duplicate suppression window | 10 s |
 | Retention batch | 100 records |
 | Update history entries | 20 recent |
 | Expected signer certificates | 1-8 |

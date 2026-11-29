@@ -4,7 +4,9 @@ Depends on P09 software gate. Owns release-quality automated verification and do
 
 ## Files
 
-`.github/workflows/{ci,release}.yml`, `docs/{THREAT_MODEL,PRIVACY,SETUP,DEVICE_COMPATIBILITY,TELEGRAM_SETUP,MIUI_GUIDE,UPDATE_FORMAT,RELEASE_CHECKLIST,acceptance-evidence,IMPLEMENTATION_STATUS}.md`, `docs/evidence/Pnn.md`, `README.md`, `LICENSE`, `COMMERCIAL_LICENSE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`, `scripts/{generate-release-manifest.py,verify-release-artifact.py}`.
+`.github/workflows/{ci,release}.yml`, `docs/{THREAT_MODEL,PRIVACY,SETUP,DEVICE_COMPATIBILITY,TELEGRAM_SETUP,MIUI_GUIDE,UPDATE_FORMAT,RELEASE_CHECKLIST,acceptance-evidence,IMPLEMENTATION_STATUS}.md`, `docs/evidence/Pnn.md`, `README.md`, `LICENSE`, `COMMERCIAL_LICENSE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`, `scripts/{generate-release-manifest.py,verify-release-artifact.py}`, `core/domain/.../diagnostics/{DiagnosticSanitizer,SafeDiagnostic}.kt`, `core/delivery/src/test/.../scenario/{SyntheticScenarioHarness,SyntheticCase,ScenarioResult}.kt`.
+
+`DiagnosticSanitizer` and `SafeDiagnostic` are runtime domain types in `:core:domain`. `SyntheticScenarioHarness`, `SyntheticCase` and `ScenarioResult` are test-only and never ship. `ReleaseMetadata`, `ReleaseManifestGenerator` and `ReleaseArtifactVerifier` are build-time tool contracts implemented by the two Python scripts; their Python signatures mirror the table and emit/validate the same JSON schema. They are not runtime modules, and the app must never trust a downloaded manifest or APK merely because a script accepted it.
 
 Do not create `docs/ARCHITECTURE.md`, any copy of `Architecture/`, or reintroduce the superseded v1 brief. `README.md` and implementation docs link to `Architecture/START_HERE.md`, `Architecture/ARCHITECTURE.md` and the phase files.
 
@@ -22,7 +24,7 @@ Do not create `docs/ARCHITECTURE.md`, any copy of `Architecture/`, or reintroduc
 | Item | Contract |
 |---|---|
 | CI trigger | push to `main`, pull request; no secrets on pull requests from forks |
-| CI commands | discovered Gradle tasks for clean build, unit tests, lint, Room schema check, secret scan |
+| CI commands | checkout with `fetch-depth: 0` for the history scan; discovered Gradle tasks for clean build, unit tests, lint, Room schema check, secret scan |
 | CI artifacts | test reports and debug APK only; retention 7 days; no personal data |
 | Release trigger | tag `v*` or manual dispatch on protected `release` environment |
 | Release permissions | `contents: write` only in release job; least privilege elsewhere |
@@ -38,6 +40,7 @@ Do not create `docs/ARCHITECTURE.md`, any copy of `Architecture/`, or reintroduc
 | `SyntheticScenarioHarness.run(case: SyntheticCase): ScenarioResult` | deterministic fake clock, mock transport, sanitized evidence; test-only |
 | `ReleaseManifestGenerator.generate(apk: Path, metadata: ReleaseMetadata): ReleaseManifest` | actual size/hash/version, reject mismatched package; build tool, not runtime trust |
 | `ReleaseArtifactVerifier.verify(apk: Path, manifest: ReleaseManifest, trust: SignerTrust): VerificationReport` | fail closed on mismatched version/package/signer/hash; actual artifact evidence |
+| `ReleaseArtifactVerifier.verifyPublished(asset: Path, expected: ReleaseManifest, trust: SignerTrust): VerificationReport` | recheck the exact release asset bytes/hash/signing identity before publication and after upload; block update readiness on mismatch; build tool, used by P11 release evidence |
 | `DiagnosticSanitizer.sanitize(failure: Failure): SafeDiagnostic` | allowlisted fields only, bounded values, no token/raw communications |
 
 ```kotlin

@@ -1,6 +1,6 @@
 # Acceptance matrix — implementation tracking
 
-Spec version 2.3. All entries start NOT_RUN. The agent must replace each status with PASS, FAIL, BLOCKED or NOT_RUN and record evidence. Software tests may not stand in for physical-device verification. If a test has both unit and instrumentation components, record both separately in the evidence file. The phase files are authoritative for exact assertions. Do not publish production builds with unresolved mandatory gates. Optional live synthetic Telegram testing in P03 must be recorded separately if performed; final device validation remains mandatory.
+Spec version 2.4. All entries start NOT_RUN. The agent must replace each status with PASS, FAIL, BLOCKED or NOT_RUN and record evidence. Software tests may not stand in for physical-device verification. If a test has both unit and instrumentation components, record both separately in the evidence file. The phase files are authoritative for exact assertions. Do not publish production builds with unresolved mandatory gates. Optional live synthetic Telegram testing in P03 must be recorded separately if performed; final device validation remains mandatory.
 
 Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stated; `Hardware` = actual target Redmi; `Release` = signed artifact, repository authorization and publication checks.
 
@@ -16,8 +16,8 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P01-03 | defaults and concurrent settings update | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
 | P01-04 | secret round trip, corruption and key loss (instrumented where needed) | Software + instrumentation | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
 | P01-05 | backup exclusions and no plaintext token or raw SMS fields. All applicable software gates pass; instrumentation evidence separately recorded. | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
-| P01-06 | encrypted-field equality/uniqueness uses keyed HMAC; no plaintext sender key or chat identity in DB, indexes or logs. | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
-| P02-01 | fresh install disabled | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
+| P01-06 | encrypted-field equality/uniqueness uses keyed HMAC; deterministic `EventIdentity` is stable for the same source tuple; no plaintext sender key or chat identity in DB, indexes or logs. | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
+| P02-01 | fresh install disabled; onboarding completion does not require consent or permissions | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
 | P02-02 | disclosure/consent/permission separately tested | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
 | P02-03 | invalid readiness blocks start | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
 | P02-04 | optional lock, cancellation, process recreation and stop access | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
@@ -29,22 +29,22 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P03-04 | multi-recipient independent revocation | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
 | P03-05 | shared-bot pairing conflict and timeout | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
 | P03-06 | mock synthetic send success, 429, 403, malformed and ambiguity | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
-| P03-07 | token replacement is atomic with generation; failed validation leaves old token; stale deliveries are cancelled or reconciled. | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
+| P03-07 | token replacement is atomic with generation; failed validation leaves old token; stale deliveries are cancelled or made ambiguous. | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
 | P04-01 | numeric and alphanumeric fixtures, Unicode, ambiguous number denied | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
 | P04-02 | empty/disabled/nonmatching rules and SIM unknown | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
 | P04-03 | old/equal-boundary event denied per documented activation rule | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
 | P04-04 | consent, stale policy version and capability loss denied | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | - |
 | P04-05 | duplicate rule/race and limits | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
 | P04-06 | no body/OTP field in data model, serialized notice, preview or logs | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
-| P04-07 | region-derived numeric normalization, multipart fixture, deterministic `EventIdentity` deduplication; no short-suffix match. | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | - |
+| P04-07 | region-derived numeric normalization, short-code/phone ambiguity, multipart fixture, deterministic `EventIdentity` deduplication; no short-suffix match. | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | - |
 | P05-01 | every synthetic category and unsupported/unknown mapping; no invented `UNKNOWN` kind | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
 | P05-02 | missing duration/contact/SIM distinct from zero | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
 | P05-03 | permission denied and optional contacts unavailable | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
-| P05-04 | activation boundary, null watermark, stale policy version and consent revocation | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | - |
+| P05-04 | activation boundary, future-event skew, null watermark, stale policy version and consent revocation | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | - |
 | P05-05 | field minimization, `includedFields` unknown-versus-not-included and formatter overflow | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | - |
 | P05-06 | no historic import or recording path | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
 | P05-07 | call feature is disabled when call-log permission is unavailable; no audio/recording permission or path. | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
-| P06-01 | transactional enqueue/idempotency/conflicting payload/full cap | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | - |
+| P06-01 | transactional enqueue/idempotency/conflicting payload/full cap/empty recipient set | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | - |
 | P06-02 | simultaneous claims and stale lease rejection | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
 | P06-03 | offline/reconnect, process death and expired claim | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
 | P06-04 | revoke/stop/token rotation, single cancel and race before dispatch | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | - |
@@ -56,7 +56,7 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P07-03 | clear history preserves pending and ambiguous work | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
 | P07-04 | retention boundaries, `recordId` batching, active-lease protection and orphan cleanup | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | - |
 | P07-05 | retry denied after revocation, manual-retry budget, single cancel and lock access rules | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | - |
-| P07-06 | settings persistence/theme/accessibility | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P07-06 | settings persistence/theme/device label/phone region/app lock/lock timeout/accessibility | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
 | P08-01 | state transitions and unavailable capability | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
 | P08-02 | stop/revoke races, active indicator, no bypass | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
 | P08-03 | reboot default-off/on/denied | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |

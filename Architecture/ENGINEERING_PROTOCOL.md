@@ -30,7 +30,7 @@ A phase is ready only when all of the following are true. If any item is missing
 - No cyclic module dependency; `:core:delivery` uses the domain transport port, not `:core:telegram`.
 - No plaintext token, chat ID, phone number, sender key or SMS content in Room, DataStore, logs, test output or crash text.
 - Encrypted equality/uniqueness uses a keyed HMAC, never randomized ciphertext.
-- Token and token generation are written atomically; stale generations are cancelled or reconciled at startup.
+- Token and token generation are written atomically; stale generations are cancelled or made ambiguous at startup.
 - Consent, approval, token and policy generations are re-checked at dequeue and immediately before dispatch.
 - Multi-recipient fan-out is transactional and all-or-nothing; queue cap is enforced; ambiguity is distinct from `SENT`.
 - Retry, lease, expiry and attempt bounds are enforced; no busy loop; cancellation propagates.
