@@ -1,0 +1,87 @@
+# Acceptance matrix — implementation tracking
+
+Spec version 2.1. All entries start NOT_RUN. The agent must replace each status with PASS, FAIL, BLOCKED or NOT_RUN and record evidence. Software tests may not stand in for physical-device verification. If a test has both unit and instrumentation components, record both separately in the evidence file. The phase files are authoritative for exact assertions. Do not publish production builds with unresolved mandatory gates. Optional live synthetic Telegram testing in P03 must be recorded separately if performed; final device validation remains mandatory.
+
+Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stated; `Hardware` = actual target Redmi; `Release` = signed artifact, repository authorization and publication checks.
+
+| ID | Acceptance requirement | Gate | Phase specification | Status | Evidence |
+|---|---|---|---|---|---|
+| P00-01 | clean checkout debug build, lint and wrapper; exact toolchain recorded. | Software | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
+| P00-02 | capability evaluator tests all statuses and optional capability cases. | Software | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
+| P00-03 | actual Redmi normal installer and permission proof for each feature; absent device = BLOCKED, not a software failure. | Hardware | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
+| P00-04 | visible notification and normal OS lifecycle feasibility; actual device evidence separate. | Hardware | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
+| P00-05 | restricted-permission go/no-go recorded: SMS/call-log grant works through the normal installer path, or the feature is explicitly unsupported and scope decision documented; no workaround. | Hardware | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
+| P01-01 | module dependency/build checks | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
+| P01-02 | schema uniqueness, rollback and migration fixture | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
+| P01-03 | defaults and concurrent settings update | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
+| P01-04 | secret round trip, corruption and key loss (instrumented where needed) | Software + instrumentation | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
+| P01-05 | backup exclusions and no plaintext token or raw SMS fields. All applicable software gates pass; instrumentation evidence separately recorded. | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
+| P01-06 | encrypted-field equality/uniqueness uses keyed HMAC; no plaintext sender key or chat identity in DB, indexes or logs. | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
+| P02-01 | fresh install disabled | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
+| P02-02 | disclosure/consent/permission separately tested | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
+| P02-03 | invalid readiness blocks start | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
+| P02-04 | optional lock, cancellation, process recreation and stop access | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
+| P02-05 | Compose accessibility/navigation/theme tests | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
+| P02-06 | device-label/settings bounds and lock route matrix; emergency stop remains reachable. | Software | [phase](phases/P02_CONSENT_UI.md) | NOT_RUN | — |
+| P03-01 | mock API valid/invalid token and redacted errors | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
+| P03-02 | group/channel/unknown candidate denied | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
+| P03-03 | explicit local confirmation, expired/reused session denied | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
+| P03-04 | multi-recipient independent revocation | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
+| P03-05 | shared-bot pairing conflict and timeout | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
+| P03-06 | mock synthetic send success, 429, 403, malformed and ambiguity | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
+| P03-07 | token replacement is atomic with generation; failed validation leaves old token; stale deliveries are cancelled or reconciled. | Software | [phase](phases/P03_TELEGRAM.md) | NOT_RUN | — |
+| P04-01 | numeric and alphanumeric fixtures, Unicode, ambiguous number denied | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
+| P04-02 | empty/disabled/nonmatching rules and SIM unknown | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
+| P04-03 | old/equal-boundary event denied per documented activation rule | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
+| P04-04 | consent and capability loss denied | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
+| P04-05 | duplicate rule/race and limits | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
+| P04-06 | no body/OTP field in data model, serialized notice, preview or logs | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
+| P04-07 | region-derived numeric normalization and multipart fixture; no short-suffix match. | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
+| P05-01 | every synthetic category and unknown mapping | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P05-02 | missing duration/contact/SIM distinct from zero | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P05-03 | permission denied and optional contacts unavailable | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P05-04 | activation boundary and consent revocation | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P05-05 | field minimization and formatting Unicode | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P05-06 | no historic import or recording path | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P05-07 | call feature is disabled when call-log permission is unavailable; no audio/recording permission or path. | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P06-01 | transactional enqueue/idempotency/full cap | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
+| P06-02 | simultaneous claims and stale lease rejection | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
+| P06-03 | offline/reconnect, process death and expired claim | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
+| P06-04 | revoke/stop/token rotation and race before dispatch | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
+| P06-05 | 429/transient/permanent/ambiguity, expiry and attempt budget | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
+| P06-06 | independent recipient outcomes and no raw secret payload/log | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
+| P06-07 | multi-recipient fan-out is all-or-nothing per event and returns per-recipient results; queue cap enforced transactionally. | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
+| P07-01 | stable pagination/filter/empty state | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P07-02 | correct stats including ambiguity | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P07-03 | clear history preserves pending | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P07-04 | retention boundaries and orphan cleanup | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P07-05 | retry denied after revocation and lock access rules | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P07-06 | settings persistence/theme/accessibility | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P08-01 | state transitions and unavailable capability | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P08-02 | stop/revoke races, active indicator, no bypass | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P08-03 | reboot default-off/on/denied | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P08-04 | synthetic source integration new-only | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P08-05 | actual Redmi screen-off, OS restrictions, force-stop and reboot | Hardware | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P08-06 | actual device owner-consented synthetic new-event tests, verify no raw content or past history | Hardware | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P08-07 | foreground-service/notification permission and boot-receiver behavior documented and tested on API 29 and current target; no silent background start. | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P09-01 | no update/new stable/prerelease/private/error | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P09-02 | malformed metadata/wrong repo/redirect/size cap | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P09-03 | corrupted/interrupted/cancelled download cleanup | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P09-04 | wrong hash/package/version/signing identity rejected | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P09-05 | install denial/cancel/valid handoff | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P09-06 | actual compatible APK update with database preservation (instrumented/device). Software tests pass; actual install and production signing are separate release gates. | Hardware | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P09-07 | expected signer source and rotation policy documented; release build fails without expected signer hash; no trust-on-first-use. | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P10-01 | full clean CI | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
+| P10-02 | synthetic end-to-end and negative paths | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
+| P10-03 | threat-model review and regression tests | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
+| P10-04 | license/secret/backup checks | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
+| P10-05 | release workflow permission/signing checks | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
+| P10-06 | docs and evidence verified. All software gates pass; no unverified production claim. | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
+| P10-07 | canonical architecture docs are not duplicated; all links resolve; no conflicting spec copy. | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
+| P11-01 | physical installation and permission verification | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
+| P11-02 | physical synthetic functional and lifecycle checks | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
+| P11-03 | actual 24h/72h tests | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
+| P11-04 | multi-device and multiple authorized private recipient tests | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
+| P11-05 | actual signed upgrade and release artifact checks | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
+| P11-06 | final evidence, GitHub authorization, visibility and stable public updater verification | Release | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
+| P11-07 | repository visibility/publication authorization recorded; no public release without it. | Release | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |

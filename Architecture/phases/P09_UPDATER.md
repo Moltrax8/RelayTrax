@@ -1,0 +1,54 @@
+# P09 — Secure stable-only GitHub APK updater
+
+Depends on P08 software gate. Owns release manifest, update UI, download, verification and Android user-confirmed install. No silent installation, no beta, no embedded GitHub token.
+
+## Files
+
+`core/domain/.../model/{ReleaseManifest,ReleaseCandidate,InstalledIdentity,VerifiedApk,InstallHandoff}.kt`, `core/domain/.../ports/{ReleaseSource,PackageVerifier,InstallLauncher}.kt`, `core/domain/.../policy/UpdatePolicy.kt`, `core/update/.../{GitHubReleaseSource,ReleaseManifestParser,ApkDownloader,AndroidPackageVerifier,UpdateCoordinator}.kt`, `app/.../feature/updates/{UpdateViewModel,UpdateDialog}.kt`, `app/.../install/AndroidInstallLauncher.kt`, FileProvider config, `docs/UPDATE_FORMAT.md`, `scripts/generate-release-manifest.py`, `scripts/verify-release-artifact.py`.
+
+## Modules introduced
+
+`:core:update`, depending only on `:core:domain`. `ReleaseSource`, `PackageVerifier` and `InstallLauncher` are domain ports; the `core/update` files are implementations. `InstallLauncher` is implemented with Android APIs in `:app`/`:core:update`; no Android type crosses into the domain contract.
+
+## Ordered steps
+
+1. Define the stable release manifest as a JSON asset named `relaytrax-release.json`:
+   ```json
+   {
+     "schema": 1,
+     "packageName": "com.moltrax.relaytrax",
+     "versionCode": 10000,
+     "versionName": "1.0.0",
+     "minSdk": 29,
+     "assetName": "relaytrax-1.0.0.apk",
+     "sizeBytes": 12345678,
+     "sha256": "64 lowercase hex characters",
+     "releasedAt": "2026-11-29T12:00:00Z",
+     "changelog": "bounded plain text"
+   }
+   ```
+   The manifest is bound to the fixed owner/repo and trusted release process. The APK signing identity is the authenticity anchor; a hash alone is not sufficient. The manifest is strict: required fields, no unknown top-level fields, `schema=1`, size 1..150 MiB, changelog 1..4,000 characters, asset name matching `^relaytrax-[0-9A-Za-z._-]+\.apk$` with no path separators, `releasedAt` ISO-8601 UTC.
+2. Implement release lookup on app open (6-hour cache) and manual bypass. Use `GET https://api.github.com/repos/<owner>/RelayTrax/releases?per_page=20` with `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, no auth. Ignore drafts and prereleases; compare integer `versionCode`, not tag strings. Reject malformed/oversized metadata and ambiguous assets. Build `ReleaseCandidate.downloadUrl` only from the validated GitHub asset URL, never from a manifest-supplied URL. HTTPS only; restrict redirects to `api.github.com`, `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com`, maximum 5. A private-repository 403/404 is "updates unavailable", not a crash.
+3. Implement streaming download to an app-private temporary file, maximum 150 MiB, byte-count and SHA-256 verification, progress/cancel, free-space check (size + 50 MiB), and partial-file cleanup on failure. Do not open the downloaded APK before verification.
+4. Implement independent verification: expected asset/hash/size, package name, strictly higher version, `minSdk` compatibility, and trusted signing identity. Read the APK signer with `PackageManager` signing APIs and compare the certificate SHA-256 to the build-time expected value. Release builds fail if the expected signer hash is absent; debug builds use the debug signer. No debug-signed release replacement, no downgrade, no trust-on-first-use from downloaded metadata. v1 rejects an unexpected signer; document that key loss requires uninstall/reinstall and data loss. Certificate rotation is out of scope for v1.
+5. Implement the update dialog with version, changelog, size, date, download progress, dismiss and manual retry. Check `canRequestPackageInstalls()` and open the standard unknown-apps settings if needed. Launch the normal user-confirmation installer with a narrow FileProvider URI and `FLAG_GRANT_READ_URI_PERMISSION`. Distinguish launched, cancelled, denied and installed; reconcile the actual installed version on next start.
+6. Test interrupted download, cleanup, tamper, wrong repo, redirect, size cap, malformed metadata, wrong package/version/hash/signer, install denial/cancel, and a successful debug-to-debug test update preserving data. Production signing must be authorized; never commit a key or print a secret. No public update claim while the repository is private.
+7. Document the signer source and rotation policy. The release build reads `RELAY_RELEASE_CERT_SHA256` from Gradle/CI; a missing value fails the release build. The debug variant uses its own debug certificate. No expected signer is derived from the downloaded APK.
+
+## Function contracts
+
+| Symbol | Contract |
+|---|---|
+| `ReleaseSource.fetchStable(force): Outcome<ReleaseCandidate?>` | fixed repo, cache, stable-only, bounded response |
+| `ReleaseManifestParser.parse(bytes): Outcome<ReleaseManifest>` | strict schema, integer versions, known asset/hash/size limits |
+| `UpdatePolicy.evaluate(installed: InstalledIdentity, candidate): UpdateDecision` | newer compatible candidate only; no downgrade |
+| `ApkDownloader.download(candidate, onProgress): Outcome<DownloadedApk>` | bounded stream, cancellation and cleanup |
+| `PackageVerifier.verify(apk, manifest, installedIdentity): Outcome<VerifiedApk>` | hash, package, version, size and signer checks; no unverified handoff |
+| `InstallLauncher.canRequestInstall(): Boolean` | supported platform permission status |
+| `InstallLauncher.launch(verifiedApk): Outcome<InstallHandoff>` | explicit local confirmation, scoped URI, no silent install |
+| `UpdateCoordinator.checkOnLaunch()` | nonblocking cached lookup, no auto download |
+| `UpdateCoordinator.reconcileInstalledVersion()` | confirm real version after restart, not installer launch alone |
+
+## Tests and exit
+
+P09-01 no update/new stable/prerelease/private/error; P09-02 malformed metadata/wrong repo/redirect/size cap; P09-03 corrupted/interrupted/cancelled download cleanup; P09-04 wrong hash/package/version/signing identity rejected; P09-05 install denial/cancel/valid handoff; P09-06 actual compatible APK update with database preservation (instrumented/device). Software tests pass; actual install and production signing are separate release gates; P09-07 expected signer source and rotation policy documented, release build fails without expected signer hash, no trust-on-first-use. All software gates pass.

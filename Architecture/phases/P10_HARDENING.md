@@ -1,0 +1,45 @@
+# P10 — Integration, security review, CI and documentation
+
+Depends on P09 software gate. Owns release-quality automated verification and documentation. Do not weaken any previous gates.
+
+## Files
+
+`.github/workflows/{ci,release}.yml`, `docs/{THREAT_MODEL,PRIVACY,SETUP,DEVICE_COMPATIBILITY,TELEGRAM_SETUP,MIUI_GUIDE,UPDATE_FORMAT,RELEASE_CHECKLIST,acceptance-evidence}.md`, `docs/evidence/Pnn.md`, `README.md`, `LICENSE`, `COMMERCIAL_LICENSE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`, `scripts/{generate-release-manifest.py,verify-release-artifact.py}`.
+
+Do not create `docs/ARCHITECTURE.md` or any copy of `Architecture/`. `README.md` and implementation docs link to `Architecture/START_HERE.md`, `Architecture/ARCHITECTURE.md` and the phase files.
+
+## Ordered steps
+
+1. Run a clean build and the complete module unit/lint/instrumented suites where available. Add synthetic end-to-end flows: onboarding -> approved recipient -> permitted notice -> offline queue -> acknowledged send -> history; revoke and stop negative path; updater negative path.
+2. Review actual code and merged phase diffs for permission bypass, secret leaks, unsafe destinations, stale authorization, concurrency, data loss, unbounded queues, URI scope, signer trust and privacy. Fix defects; regressions need tests. No real communications in fixtures.
+3. Verify the dependency graph, pinned wrapper/catalog, licenses and required notices. Run a secret scan over the working tree and repository history within the authorized repo. Redact diagnostic output. Ensure backup exclusions and no raw SMS/OTP storage/transport.
+4. Implement CI with least privilege. `ci.yml`: `contents: read`, pinned JDK/SDK, Gradle cache, clean build/test/lint, Room schema export check, secret scan, report/artifact retention. `release.yml`: `contents: write`, protected `release` environment, tag or manual dispatch, owner-authorized signing secrets, release build, signer verification, manifest generation, artifact verification and GitHub release upload. Release build fails if signing or expected signer hash is missing. No real bot token in CI.
+5. Write docs with exact installation and limitations. Use the exact official PolyForm Noncommercial License 1.0.0 text (do not modify it); SPDX `PolyForm-Noncommercial-1.0.0`. Source-available, not OSI open source. Add owner copyright attribution and `COMMERCIAL_LICENSE.md` describing commercial licensing by separate written agreement, without inventing a price or payment contact. Review dependency and contribution terms; no promise of automatic royalties.
+6. Produce acceptance evidence and a blocker report. Resolve mandatory software failures before P11. Verify P10-07: canonical docs are not duplicated and all links resolve.
+
+## CI and release contract
+
+| Item | Contract |
+|---|---|
+| CI trigger | push to `main`, pull request; no secrets on pull requests from forks |
+| CI commands | discovered Gradle tasks for clean build, unit tests, lint, Room schema check, secret scan |
+| CI artifacts | test reports and debug APK only; retention 7 days; no personal data |
+| Release trigger | tag `v*` or manual dispatch on protected `release` environment |
+| Release permissions | `contents: write` only in release job; least privilege elsewhere |
+| Signing secrets | `RELAY_KEYSTORE_BASE64`, `RELAY_KEYSTORE_PASSWORD`, `RELAY_KEY_ALIAS`, `RELAY_KEY_PASSWORD`, `RELAY_RELEASE_CERT_SHA256`; never printed or committed |
+| Release assets | signed APK, `relaytrax-release.json`, SHA-256 checksums, release notes |
+| Signing key | outside repository, owner-controlled encrypted backup; missing key blocks release |
+| Public updater | only after repository is public and P11-06/07 authorize publication |
+
+## Function / verification contracts
+
+| Symbol | Contract |
+|---|---|
+| `SyntheticScenarioHarness.run(case): ScenarioResult` | deterministic fake clock, mock transport, sanitized evidence; test-only |
+| `ReleaseManifestGenerator.generate(apk, metadata): ReleaseManifest` | actual size/hash/version, reject mismatched package; build tool, not runtime trust |
+| `ReleaseArtifactVerifier.verify(candidate, expected): VerificationReport` | fail closed on mismatched version/package/signer/hash; actual artifact evidence |
+| `DiagnosticSanitizer.sanitize(failure): SafeDiagnostic` | allowlisted fields only, bounded values, no token/raw communications |
+
+## Tests and exit
+
+P10-01 full clean CI; P10-02 synthetic end-to-end and negative paths; P10-03 threat-model review and regression tests; P10-04 license/secret/backup checks; P10-05 release workflow permission/signing checks; P10-06 docs and evidence verified; P10-07 canonical architecture docs not duplicated, links resolve and no conflicting spec copy. All software gates pass; no unverified production claim.
