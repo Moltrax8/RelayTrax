@@ -2,12 +2,12 @@
 
 Spec version: 2.5
 Repository: https://github.com/Moltrax8/RelayTrax
-Current `main` HEAD: `baa1525`
+Current `main` HEAD: `d618cbb` (P00 squash merge)
 Last updated: 2026-11-29
 
 | Phase | Software status | Hardware status | PR | Merge SHA | Evidence |
 |---|---|---|---|---|---|
-| P00 | SOFTWARE_VERIFIED | PASS | [#1](https://github.com/Moltrax8/RelayTrax/pull/1) | — | [P00](evidence/P00.md) |
+| P00 | SOFTWARE_VERIFIED | PASS | [#1](https://github.com/Moltrax8/RelayTrax/pull/1) | `d618cbb` | [P00](evidence/P00.md) |
 | P01 | NOT_STARTED | NOT_RUN | — | — | — |
 | P02 | NOT_STARTED | NOT_RUN | — | — | — |
 | P03 | NOT_STARTED | NOT_RUN | — | — | — |
@@ -25,7 +25,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VE
 ## Current blockers
 
 - No open P00 software or hardware blocker.
-- **P00 change set under review:** committed as `ccc8a94` on `phase/p00-feasibility` and opened as [PR #1](https://github.com/Moltrax8/RelayTrax/pull/1). The squash merge SHA is recorded after merge.
+- **P00 merged:** squash-merged as `d618cbb` on `main` via [PR #1](https://github.com/Moltrax8/RelayTrax/pull/1).
 - P00 restricted-permission go/no-go is **PASS** on the Redmi Note 9S: `RECEIVE_SMS`, `READ_CALL_LOG` and `READ_PHONE_STATE` were granted through the normal installer and standard runtime dialogs. No workaround was used. See [DEVICE_COMPATIBILITY.md](DEVICE_COMPATIBILITY.md).
 
 ## Definition of ready checklist
@@ -48,5 +48,5 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VE
 - Acceptance IDs and statuses: P00-01 PASS, P00-02 PASS, P00-03 PASS, P00-04 PASS, P00-05 PASS
 - Security/privacy review and fixes: public `Build` fields only; no serial/IMEI/Android ID/advertising ID/root status; no communications read; restricted permission set; backup disabled; no secrets committed
 - Hardware model/build and evidence (if actually tested): Xiaomi Redmi Note 9S, Android 10/API 29, MIUI 12.0.3 (`V12.0.3.0.QJWMIXM`); normal ADB installer, runtime grants, revoked/denied cases, notification, screen-off/on, reboot and reinstall all observed; see [DEVICE_COMPATIBILITY.md](DEVICE_COMPATIBILITY.md)
-- PR URL, required checks and merge SHA: [PR #1](https://github.com/Moltrax8/RelayTrax/pull/1); `main` has no branch protection on this plan, so no required checks are enforced; merge SHA recorded after merge
+- PR URL, required checks and merge SHA: [PR #1](https://github.com/Moltrax8/RelayTrax/pull/1), squash-merged as `d618cbb`; `main` has no branch protection on this plan, so no required checks are enforced
 - Outstanding limitations / next phase prerequisites: lint warnings are non-blocking; `POST_NOTIFICATIONS` on API 33+ and the `UNSUPPORTED` hardware state were not exercised on this API 29 device; the emulator UI smoke test was skipped by owner request and the UI was verified on the actual Redmi instead. P01 may start after the P00 software gate; no later feature inherits P00's hardware result.
