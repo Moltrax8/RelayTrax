@@ -6,11 +6,11 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 
 | ID | Acceptance requirement | Gate | Phase specification | Status | Evidence |
 |---|---|---|---|---|---|
-| P00-01 | clean checkout debug build, lint and wrapper; exact toolchain and target SDK recorded; `docs/IMPLEMENTATION_STATUS.md` created. | Software | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
-| P00-02 | capability evaluator tests all statuses and optional capability cases. | Software | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
-| P00-03 | actual Redmi normal installer and permission proof for each feature; absent device = BLOCKED, not a software failure. | Hardware | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
-| P00-04 | visible notification and normal OS lifecycle feasibility; actual device evidence separate. | Hardware | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
-| P00-05 | restricted-permission go/no-go recorded: SMS/call-log grant works through the normal installer path, or the feature is explicitly unsupported and scope decision documented; no workaround. | Hardware | [phase](phases/P00_FEASIBILITY.md) | NOT_RUN | — |
+| P00-01 | clean checkout debug build, lint and wrapper; exact toolchain and target SDK recorded; `docs/IMPLEMENTATION_STATUS.md` created. | Software | [phase](phases/P00_FEASIBILITY.md) | PASS | [P00](../docs/evidence/P00.md) |
+| P00-02 | capability evaluator tests all statuses and optional capability cases. | Software | [phase](phases/P00_FEASIBILITY.md) | PASS | [P00](../docs/evidence/P00.md) |
+| P00-03 | actual Redmi normal installer and permission proof for each feature; absent device = BLOCKED, not a software failure. | Hardware | [phase](phases/P00_FEASIBILITY.md) | PASS | [P00](../docs/evidence/P00.md) |
+| P00-04 | visible notification and normal OS lifecycle feasibility; actual device evidence separate. | Hardware | [phase](phases/P00_FEASIBILITY.md) | PASS | [P00](../docs/evidence/P00.md) |
+| P00-05 | restricted-permission go/no-go recorded: SMS/call-log grant works through the normal installer path, or the feature is explicitly unsupported and scope decision documented; no workaround. | Hardware | [phase](phases/P00_FEASIBILITY.md) | PASS | [P00](../docs/evidence/P00.md) |
 | P01-01 | module dependency/build checks and every P01 port signature matches `ARCHITECTURE.md`. | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
 | P01-02 | schema uniqueness, rollback and migration fixture | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |
 | P01-03 | defaults and concurrent settings update | Software | [phase](phases/P01_FOUNDATION.md) | NOT_RUN | — |

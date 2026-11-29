@@ -1,0 +1,47 @@
+<resources>
+    <string name="app_name">RelayTrax</string>
+    <string name="feasibility_title">Device feasibility</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_request">Request</string>
+    <string name="action_app_settings">App settings</string>
+    <string name="action_test_notification">Post test notification</string>
+    <string name="action_notification_settings">Notification settings</string>
+
+    <string name="section_device">Device</string>
+    <string name="label_api_level">API level</string>
+    <string name="label_manufacturer">Manufacturer</string>
+    <string name="label_model">Model</string>
+    <string name="label_os_build">OS build</string>
+    <string name="label_miui">MIUI label</string>
+    <string name="value_not_exposed">Not exposed by public build strings</string>
+
+    <string name="section_features">Feature readiness</string>
+    <string name="section_permissions">Permissions</string>
+    <string name="section_notifications">Notifications</string>
+
+    <string name="feature_sms_notice">SMS notice</string>
+    <string name="feature_call_summary">Call summary</string>
+
+    <string name="permission_receive_sms">Receive SMS</string>
+    <string name="permission_read_call_log">Read call log</string>
+    <string name="permission_read_phone_state">Read phone state</string>
+    <string name="permission_read_contacts">Read contacts</string>
+    <string name="permission_post_notifications">Post notifications</string>
+
+    <string name="status_ready">Ready</string>
+    <string name="status_denied">Denied</string>
+    <string name="status_unsupported">Unsupported</string>
+    <string name="status_unknown">Unknown</string>
+
+    <string name="permission_optional">Optional</string>
+    <string name="notification_ready">Notification permission, app toggle and diagnostics channel are ready.</string>
+    <string name="notification_blocked">Notifications are blocked or the diagnostics channel is disabled.</string>
+    <string name="notification_test_posted">Test notification posted. Check the notification shade.</string>
+    <string name="notification_test_blocked">Notification not posted. Grant the notification permission or enable notifications in system settings.</string>
+
+    <string name="diagnostics_note">P00 diagnostics only. This screen reads no SMS or call content, stores no communications and sends nothing off the device.</string>
+    <string name="notification_channel_name">Feasibility check</string>
+    <string name="notification_channel_description">Visible notification used to verify notification readiness.</string>
+    <string name="notification_test_title">RelayTrax feasibility check</string>
+    <string name="notification_test_text">If you can see this, notifications are visible.</string>
+</resources>
