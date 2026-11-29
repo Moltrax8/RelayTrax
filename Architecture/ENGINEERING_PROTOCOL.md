@@ -27,7 +27,7 @@ A phase is ready only when all of the following are true. If any item is missing
 ## Review checklist for every PR
 
 - Domain has no Android, Room, HTTP or Compose types.
-- No cyclic module dependency; `:core:delivery` uses the domain transport port, not `:core:telegram`.
+- No cyclic module dependency; `:core:delivery` uses the domain transport and repository ports, not `:core:telegram` or `:core:data`.
 - No plaintext token, chat ID, phone number, sender key or SMS content in Room, DataStore, logs, test output or crash text.
 - Encrypted equality/uniqueness uses a keyed HMAC, never randomized ciphertext.
 - Token and token generation are written atomically; stale generations are cancelled or made ambiguous at startup.

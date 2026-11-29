@@ -27,7 +27,7 @@ Depends on P08 software gate. Owns release manifest, update UI, download, verifi
      "changelog": "bounded plain text"
    }
    ```
-   The manifest is bound to the fixed owner/repo and trusted release process. The APK signing identity is the authenticity anchor; a hash alone is not sufficient. The manifest is strict: required fields, no unknown top-level fields, `schema=1`, size 1..150 MiB, changelog 1..4,000 characters, asset name matching `^relaytrax-[0-9A-Za-z._-]+\.apk$` with no path separators, `releasedAt` ISO-8601 UTC.
+   The manifest is bound to the fixed owner/repo and trusted release process. The APK signing identity is the authenticity anchor; a hash alone is not sufficient. The manifest is strict: required fields, no unknown top-level fields, `schema=1`, size 1..150 MiB, changelog 1..4,000 characters, `packageName` 1..255 characters matching a dotted Java package name and equal to the installed package during verification, `versionName` 1..64 characters, `minSdk >= 29`, asset name matching `^relaytrax-[0-9A-Za-z._-]+\.apk$` with no path separators, `releasedAt` ISO-8601 UTC.
 2. Implement release lookup on app open (6-hour cache) and manual bypass. Use `GET https://api.github.com/repos/<owner>/RelayTrax/releases?per_page=20` with `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, no auth. Ignore drafts and prereleases; compare integer `versionCode`, not tag strings. For the newest stable release, download `relaytrax-release.json`, enforce the 64 KiB cap and parse it with `ReleaseManifestParser`; reject malformed/oversized metadata and ambiguous assets. Build `ReleaseCandidate` with `packageName` and `minSdk` copied from the parsed manifest, and `downloadUrl` only from the validated GitHub asset URL whose name matches the manifest, never from a manifest-supplied URL. HTTPS only; restrict redirects to `api.github.com`, `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com`, maximum 5. A private-repository 403/404 is "updates unavailable", not a crash.
 3. Implement streaming download to an app-private temporary file, maximum 150 MiB, byte-count and SHA-256 verification, progress/cancel, free-space check (size + 50 MiB), and partial-file cleanup on failure. Do not open the downloaded APK before verification.
 4. Implement independent verification: expected asset/hash/size, package name, strictly higher version, `minSdk` compatibility against the device API level, and trusted signing identity. Read the APK signer set with `PackageManager` signing APIs and compare every certificate SHA-256 to the injected `SignerTrust.expectedSha256`; the candidate signer set must also equal the installed signer set. Release builds fail if the expected signer hash is absent; debug builds use the debug signer set and `allowDebugSigner = true`. No debug-signed release replacement, no downgrade, no trust-on-first-use from downloaded metadata. v1 rejects an unexpected signer; document that key loss requires uninstall/reinstall and data loss. Certificate rotation is out of scope for v1.
@@ -39,15 +39,15 @@ Depends on P08 software gate. Owns release manifest, update UI, download, verifi
 
 | Symbol | Contract |
 |---|---|
-| `ReleaseSource.fetchStable(force): Outcome<ReleaseCandidate?>` | fixed repo, cache, stable-only, fetches and parses the release manifest asset, bounded response |
-| `ReleaseManifestParser.parse(bytes): Outcome<ReleaseManifest>` | strict schema `schema=1`, integer versions, known asset/hash/size limits, no unknown top-level fields |
+| `ReleaseSource.fetchStable(force): Outcome<ReleaseCandidate?>` (suspend) | fixed repo, cache, stable-only, fetches and parses the release manifest asset, bounded response |
+| `ReleaseManifestParser.parse(bytes): Outcome<ReleaseManifest>` | strict schema `schema=1`, integer versions, known asset/hash/size/package/version-name limits, no unknown top-level fields |
 | `UpdatePolicy.evaluate(installed: InstalledIdentity, candidate: ReleaseCandidate, deviceApiLevel: Int): UpdateDecision` | package match, strictly newer version, `candidate.minSdk <= deviceApiLevel`; no downgrade |
-| `ApkDownloader.download(candidate, onProgress): Outcome<DownloadedApk>` | bounded stream, cancellation and cleanup |
-| `PackageVerifier.verify(apk, manifest, installedIdentity, trust: SignerTrust): Outcome<VerifiedApk>` | hash, package, version, size and signer-set checks against build-time trust; no unverified handoff |
+| `ApkDownloader.download(candidate, onProgress): Outcome<DownloadedApk>` (suspend) | bounded stream, cancellation and cleanup |
+| `PackageVerifier.verify(apk, manifest, installedIdentity, trust: SignerTrust): Outcome<VerifiedApk>` (suspend) | hash, package, version, size and signer-set checks against build-time trust; no unverified handoff |
 | `InstallLauncher.canRequestInstall(): Boolean` | supported platform permission status |
-| `InstallLauncher.launch(verifiedApk): Outcome<InstallHandoff>` | explicit local confirmation, scoped URI, no silent install |
-| `UpdateCoordinator.checkOnLaunch()` | nonblocking cached lookup, no auto download; records `UpdateHistoryItem` outcomes |
-| `UpdateCoordinator.reconcileInstalledVersion()` | confirm real version after restart, not installer launch alone; records `UpdateHistoryItem` |
+| `InstallLauncher.launch(verifiedApk): Outcome<InstallHandoff>` (suspend) | explicit local confirmation, scoped URI, no silent install |
+| `UpdateCoordinator.checkOnLaunch()` (suspend) | nonblocking cached lookup, no auto download; records `UpdateHistoryItem` outcomes |
+| `UpdateCoordinator.reconcileInstalledVersion()` (suspend) | confirm real version after restart, not installer launch alone; records `UpdateHistoryItem` |
 
 ## Tests and exit
 

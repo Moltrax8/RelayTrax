@@ -1,6 +1,6 @@
 # RelayTrax — executable modular engineering plan
 
-Version 2.4 | English | Specification, not implemented code
+Version 2.5 | English | Specification, not implemented code
 
 ## Agent entry point
 
@@ -18,7 +18,7 @@ Privacy boundary inherited from the original plan: owner-controlled, explicit lo
 
 This package is ready to start P00, but it is not evidence that the product is feasible on the target device. The critical go/no-go is Android 10's hard restriction on `RECEIVE_SMS` and `READ_CALL_LOG`: a sideloaded app may be denied those permissions even after a runtime dialog. P00 must prove the normal user-approved installation and permission path on the actual Redmi. If either capability is denied, record the feature as `UNSUPPORTED`, stop that production scope, and re-scope or stop the release; do not hijack the default SMS/dialer role, scrape notifications, use accessibility, root, hidden APIs, or OEM back doors. Software phases may continue while the hardware gate is blocked, but no phase may claim production support without the gate.
 
-Version 2.4 closes the remaining cross-phase contract gaps found in the readiness audit. Every phase uses only types and ports introduced by itself or an earlier phase: P01 owns the settings enums (`ThemeMode`, `LockMethod`, `LockTimeout`) because `Settings` needs them; P03 introduces the canonical `NoticeFormatter` with the transport port so synthetic delivery and the P04/P05 previews share one formatter; P01 owns the shared repository interfaces, P05 adds the watermark store, P06 adds the authority provider, and P07 implements the retention store and worker; P04 introduces the platform event stream with the SMS variant and P05 adds the call variant; P06 owns explicit manual retry and single cancellation; P09 checks the device API level and a comma-separated signer set; and P10/P11 have concrete verification and release-gate types. It also pins the default target SDK and the canonical notice text format. Version 2.3 completed the per-phase readiness audit; version 2.2 closed the earlier contract gaps and removed the superseded v1 brief so there is exactly one specification.
+Version 2.5 closes the implementation-readiness gaps found in the full architecture review. It makes every blocking persistence, network and security port `suspend`, removes the `:core:delivery` dependency on `:core:data`, fixes recipient-approval generation ownership with `RecipientApprovalDraft`, makes the call-log watermark a single `SettingsStore`-backed value, adds explicit `AMBIGUOUS` resolution, bounds external metadata, removes duplicated diagnostic state, and types the P11 release gate with `AcceptanceStatus`, `AcceptanceRecord` and `ReleaseRequirements`. Version 2.4 closed the remaining cross-phase contract gaps: P01 owns the settings enums (`ThemeMode`, `LockMethod`, `LockTimeout`) because `Settings` needs them; P03 introduces the canonical `NoticeFormatter` with the transport port so synthetic delivery and the P04/P05 previews share one formatter; P01 owns the shared repository interfaces, P05 adds the watermark store, P06 adds the authority provider, and P07 implements the retention store and worker; P04 introduces the platform event stream with the SMS variant and P05 adds the call variant; P06 owns explicit manual retry and single cancellation; P09 checks the device API level and a comma-separated signer set; and P10/P11 have concrete verification and release-gate types. Version 2.3 completed the per-phase readiness audit; version 2.2 closed the earlier contract gaps and removed the superseded v1 brief so there is exactly one specification.
 
 If a coding agent finds an unresolved ambiguity, missing contract, contradictory default, or unbounded input, fix the specification and add a test expectation before writing the implementation. Do not invent a silent third behavior.
 
@@ -47,6 +47,7 @@ P04/P05 implement pure policy and synthetic adapter contracts; production event 
 - Use `main` as the integration branch. Enable branch protection where the repository plan supports it; otherwise record the limitation and still use phase branches, required checks and review by convention. Work on `phase/pNN-short-name`; never force-push shared history.
 - `Architecture/` is canonical. `docs/` holds implementation evidence, privacy/threat-model, setup, compatibility and release notes. Link to `Architecture/`; never fork its content.
 - Create `docs/IMPLEMENTATION_STATUS.md` from `STATUS_TEMPLATE.md` before P00. It records actual repository state, not agent memory.
+- Every phase writes `docs/evidence/Pnn.md` using the evidence template in `ENGINEERING_PROTOCOL.md`. A phase is not complete without its evidence file.
 - Commit the Gradle wrapper and version catalog. Keep signing keys and tokens out of the repository and CI logs.
 
 ## Status protocol

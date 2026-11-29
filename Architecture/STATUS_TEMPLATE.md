@@ -2,7 +2,7 @@
 
 Create `docs/IMPLEMENTATION_STATUS.md` from this template before P00. Do not copy the architecture package into `docs/`; link to `../Architecture/START_HERE.md` and edit the canonical files in place. This template does not represent implementation progress.
 
-Spec version: 2.4
+Spec version: 2.5
 Repository:
 Current `main` HEAD:
 Last updated:

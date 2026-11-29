@@ -4,11 +4,11 @@ Depends on P09 software gate. Owns release-quality automated verification and do
 
 ## Files
 
-`.github/workflows/{ci,release}.yml`, `docs/{THREAT_MODEL,PRIVACY,SETUP,DEVICE_COMPATIBILITY,TELEGRAM_SETUP,MIUI_GUIDE,UPDATE_FORMAT,RELEASE_CHECKLIST,acceptance-evidence,IMPLEMENTATION_STATUS}.md`, `docs/evidence/Pnn.md`, `README.md`, `LICENSE`, `COMMERCIAL_LICENSE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`, `scripts/{generate-release-manifest.py,verify-release-artifact.py}`, `core/domain/.../diagnostics/{DiagnosticSanitizer,SafeDiagnostic}.kt`, `core/delivery/src/test/.../scenario/{SyntheticScenarioHarness,SyntheticCase,ScenarioResult}.kt`.
+`.github/workflows/{ci,release}.yml`, `docs/{THREAT_MODEL,PRIVACY,SETUP,DEVICE_COMPATIBILITY,TELEGRAM_SETUP,MIUI_GUIDE,UPDATE_FORMAT,RELEASE_CHECKLIST,ACCEPTANCE_EVIDENCE,IMPLEMENTATION_STATUS}.md`, `docs/evidence/Pnn.md`, `README.md`, `LICENSE`, `COMMERCIAL_LICENSE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`, `scripts/{generate-release-manifest.py,verify-release-artifact.py}`, `core/domain/.../diagnostics/{DiagnosticSanitizer,SafeDiagnostic}.kt`, `core/delivery/src/test/.../scenario/{SyntheticScenarioHarness,SyntheticCase,ScenarioResult}.kt`.
 
-`DiagnosticSanitizer` and `SafeDiagnostic` are runtime domain types in `:core:domain`. `SyntheticScenarioHarness`, `SyntheticCase` and `ScenarioResult` are test-only and never ship. `ReleaseMetadata`, `ReleaseManifestGenerator` and `ReleaseArtifactVerifier` are build-time tool contracts implemented by the two Python scripts; their Python signatures mirror the table and emit/validate the same JSON schema. They are not runtime modules, and the app must never trust a downloaded manifest or APK merely because a script accepted it.
+`DiagnosticSanitizer` and `SafeDiagnostic` are runtime domain types in `:core:domain`. `SyntheticScenarioHarness`, `SyntheticCase` and `ScenarioResult` are test-only and never ship. `ReleaseMetadata`, `ReleaseManifestGenerator` and `ReleaseArtifactVerifier` are build-time tool contracts implemented by the two Python scripts; P09 creates the scripts and P10 hardens, tests and wires them into CI. Their Python signatures mirror the table and emit/validate the same JSON schema. They are not runtime modules, and the app must never trust a downloaded manifest or APK merely because a script accepted it.
 
-Do not create `docs/ARCHITECTURE.md`, any copy of `Architecture/`, or reintroduce the superseded v1 brief. `README.md` and implementation docs link to `Architecture/START_HERE.md`, `Architecture/ARCHITECTURE.md` and the phase files.
+Do not create `docs/ARCHITECTURE.md`, any copy of `Architecture/`, or reintroduce the superseded v1 brief. `README.md` and implementation docs link to `Architecture/START_HERE.md`, `Architecture/ARCHITECTURE.md` and the phase files. `docs/ACCEPTANCE_EVIDENCE.md` is only a thin index that links each acceptance ID to its phase evidence file under `docs/evidence/Pnn.md`; it is not a second evidence store and must not copy results.
 
 ## Ordered steps
 
@@ -38,22 +38,22 @@ Do not create `docs/ARCHITECTURE.md`, any copy of `Architecture/`, or reintroduc
 | Symbol | Contract |
 |---|---|
 | `SyntheticScenarioHarness.run(case: SyntheticCase): ScenarioResult` | deterministic fake clock, mock transport, sanitized evidence; test-only |
-| `ReleaseManifestGenerator.generate(apk: Path, metadata: ReleaseMetadata): ReleaseManifest` | actual size/hash/version, reject mismatched package; build tool, not runtime trust |
-| `ReleaseArtifactVerifier.verify(apk: Path, manifest: ReleaseManifest, trust: SignerTrust): VerificationReport` | fail closed on mismatched version/package/signer/hash; actual artifact evidence |
-| `ReleaseArtifactVerifier.verifyPublished(asset: Path, expected: ReleaseManifest, trust: SignerTrust): VerificationReport` | recheck the exact release asset bytes/hash/signing identity before publication and after upload; block update readiness on mismatch; build tool, used by P11 release evidence |
+| `ReleaseManifestGenerator.generate(apk: Path, metadata: ReleaseMetadata): ReleaseManifest` | actual size/hash/package/version/minSdk; reject mismatched metadata or package; build tool, not runtime trust |
+| `ReleaseArtifactVerifier.verify(apk: Path, manifest: ReleaseManifest, trust: SignerTrust): VerificationReport` | fail closed on mismatched version/package/size/signer/hash; actual artifact evidence |
+| `ReleaseArtifactVerifier.verifyPublished(asset: Path, expected: ReleaseManifest, trust: SignerTrust): VerificationReport` | recheck the exact release asset bytes/size/hash/version/package/signing identity before publication and after upload; block update readiness on mismatch; build tool, used by P11 release evidence |
 | `DiagnosticSanitizer.sanitize(failure: Failure): SafeDiagnostic` | allowlisted fields only, bounded values, no token/raw communications |
 
 ```kotlin
-data class SyntheticCase(val id: String, val feature: Feature, val scenario: String)
-data class ScenarioResult(val caseId: String, val passed: Boolean, val safeDetail: String?)
+data class SyntheticCase(val id: String, val feature: Feature, val scenario: String) // id/scenario 1..128 characters
+data class ScenarioResult(val caseId: String, val passed: Boolean, val safeDetail: String?) // safeDetail 1..256 characters
 data class ReleaseMetadata(
-  val versionCode: Int,
-  val versionName: String,
-  val minSdk: Int,
-  val changelog: String,
+  val versionCode: Int, // > 0
+  val versionName: String, // 1..64 characters
+  val minSdk: Int, // >= 29
+  val changelog: String, // 1..4,000 characters
   val releasedAt: Instant
 )
-data class SafeDiagnostic(val code: String, val message: String)
+data class SafeDiagnostic(val code: String, val message: String) // 1..64 / 1..256 characters, allowlisted
 ```
 
 ## Tests and exit

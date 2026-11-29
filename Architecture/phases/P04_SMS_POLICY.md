@@ -28,9 +28,9 @@ Shared sender types (`SenderInput`, `SenderKindHint`, `SenderKey`, `SenderRule`,
 |---|---|
 | `SenderNormalizer.normalize(input: SenderInput, region: String?): Outcome<SenderKey>` | exact E.164, exact short code or documented alphanumeric key; reject malformed/ambiguous; no suffix match |
 | `SenderRuleValidator.validate(draft: SenderRuleDraft, existing: List<SenderRule>, region: String?, now: Instant, ids: IdFactory): Outcome<SenderRule>` | label 1-64, key limits, SIM scope format, duplicate detection excluding the edited row; `draft.id` null creates with a new `RuleId`, non-null edits; sets `enabledAt` on a false-to-true transition and null while disabled |
-| `SmsRuleStore.save(rule): Outcome<RuleId>` | transactional uniqueness on hash+SIM scope, max 500, no silent replacement; insert or update by `rule.id` |
-| `SmsRuleStore.setEnabled(id, enabled): Outcome<Unit>` | explicit local change; update `enabled_at` on enable |
-| `SmsRuleStore.delete(id): Outcome<Unit>` | delete rule; pending notices subject to current policy |
+| `SmsRuleStore.save(rule): Outcome<RuleId>` (suspend) | transactional uniqueness on hash+SIM scope, max 500, no silent replacement; insert or update by `rule.id` |
+| `SmsRuleStore.setEnabled(id, enabled): Outcome<Unit>` (suspend) | explicit local change; update `enabled_at` on enable |
+| `SmsRuleStore.delete(id): Outcome<Unit>` (suspend) | delete rule; pending notices subject to current policy |
 | `SmsNoticePolicy.evaluate(input: SmsNoticeInput, rules: List<SenderRule>, context: SmsNoticeContext): NoticeDecision` | default deny, new-only boundary, current policy version, consent/capability/monitoring gate, exact match; null boundary inputs deny |
 | `NoticeFormatter.format(notice: SafeNotice, zone: ZoneId): Outcome<String>` | canonical metadata-only text; explicit withheld/unknown values; no body slot; 1-3,500 UTF-16 units; overflow is a typed failure |
 | `PlatformNoticeSource.open(approval: SourceApproval): Outcome<NoticeSession>` | fake in P04; real Android adapter in P08; emits `PlatformNoticeEvent.Sms` only |

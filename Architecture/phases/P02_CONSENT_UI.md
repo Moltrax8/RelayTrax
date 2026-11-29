@@ -31,12 +31,12 @@ Depends on P01. Owns theme/navigation, onboarding and readiness; later phase scr
 | `OnboardingViewModel.completeOnboarding()` | explicit local completion; sets `onboardingCompletedAt` only when `settings.disclosureVersion == PolicyVersions.DISCLOSURE` and the device label is valid; feature consent, permissions, token, recipient and monitoring are not required to complete onboarding; never enables monitoring |
 | `DashboardViewModel.requestStart()` | check readiness; use `MonitoringController` only; the P02 implementation returns `Outcome.Failure` with `FailureKind.UNSUPPORTED` |
 | `DashboardViewModel.stop()` | always reachable; call `MonitoringController.stopLocally()` and show the resulting state |
-| `MonitoringController.startLocally(): Outcome<MonitoringState>` | P02 fake/unavailable only; real Android implementation arrives in P08 |
-| `MonitoringController.stopLocally(): Outcome<Unit>` | invalidate intent, emit `AuthorityChange.MonitoringStopped` on the P01 bus, and close sources; P06's `DeliveryCoordinator` consumes the change and cancels queued work |
+| `MonitoringController.startLocally(): Outcome<MonitoringState>` (suspend) | P02 fake/unavailable only; real Android implementation arrives in P08 |
+| `MonitoringController.stopLocally(): Outcome<Unit>` (suspend) | invalidate intent, emit `AuthorityChange.MonitoringStopped` on the P01 bus, and close sources; P06's `DeliveryCoordinator` consumes the change and cancels queued work |
 | `MonitoringController.observe(): Flow<MonitoringStatus>` | runtime state plus `startedAt`; never a stored intention |
-| `AppLockController.enable(method): Outcome<Unit>` | local verified credential; persists enabled state and method through `SettingsStore`; no unsafe fallback |
-| `AppLockController.disable(): Outcome<Unit>` | explicit local disable; clears the lock session and persists disabled state with a null method through `SettingsStore`; no insecure fallback |
-| `AppLockController.authenticate(): Outcome<LockSession>` | platform-approved interaction; cancellation leaves locked |
+| `AppLockController.enable(method): Outcome<Unit>` (suspend) | local verified credential; persists enabled state and method through `SettingsStore`; no unsafe fallback |
+| `AppLockController.disable(): Outcome<Unit>` (suspend) | explicit local disable; clears the lock session and persists disabled state with a null method through `SettingsStore`; no insecure fallback |
+| `AppLockController.authenticate(): Outcome<LockSession>` (suspend) | platform-approved interaction; cancellation leaves locked |
 | `AppLockController.onBackground()` | expire session per configured timeout; default immediate lock |
 | `AppLockController.canAccess(area: GuardedArea): Boolean` | history/settings/destination changes guarded; emergency stop accessible |
 | `AppLockController.state: StateFlow<LockState>` | locked/unlocked runtime state; fails closed after process recreation |
