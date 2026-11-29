@@ -1,6 +1,6 @@
 # Acceptance matrix — implementation tracking
 
-Spec version 2.1. All entries start NOT_RUN. The agent must replace each status with PASS, FAIL, BLOCKED or NOT_RUN and record evidence. Software tests may not stand in for physical-device verification. If a test has both unit and instrumentation components, record both separately in the evidence file. The phase files are authoritative for exact assertions. Do not publish production builds with unresolved mandatory gates. Optional live synthetic Telegram testing in P03 must be recorded separately if performed; final device validation remains mandatory.
+Spec version 2.2. All entries start NOT_RUN. The agent must replace each status with PASS, FAIL, BLOCKED or NOT_RUN and record evidence. Software tests may not stand in for physical-device verification. If a test has both unit and instrumentation components, record both separately in the evidence file. The phase files are authoritative for exact assertions. Do not publish production builds with unresolved mandatory gates. Optional live synthetic Telegram testing in P03 must be recorded separately if performed; final device validation remains mandatory.
 
 Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stated; `Hardware` = actual target Redmi; `Release` = signed artifact, repository authorization and publication checks.
 
@@ -37,7 +37,7 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P04-05 | duplicate rule/race and limits | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
 | P04-06 | no body/OTP field in data model, serialized notice, preview or logs | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
 | P04-07 | region-derived numeric normalization and multipart fixture; no short-suffix match. | Software | [phase](phases/P04_SMS_POLICY.md) | NOT_RUN | — |
-| P05-01 | every synthetic category and unknown mapping | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P05-01 | every synthetic category and unsupported/unknown mapping; no invented `UNKNOWN` kind | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
 | P05-02 | missing duration/contact/SIM distinct from zero | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
 | P05-03 | permission denied and optional contacts unavailable | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
 | P05-04 | activation boundary and consent revocation | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
@@ -53,7 +53,7 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P06-07 | multi-recipient fan-out is all-or-nothing per event and returns per-recipient results; queue cap enforced transactionally. | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
 | P07-01 | stable pagination/filter/empty state | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
 | P07-02 | correct stats including ambiguity | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
-| P07-03 | clear history preserves pending | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P07-03 | clear history preserves pending and ambiguous work | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
 | P07-04 | retention boundaries and orphan cleanup | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
 | P07-05 | retry denied after revocation and lock access rules | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
 | P07-06 | settings persistence/theme/accessibility | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
@@ -63,14 +63,14 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P08-04 | synthetic source integration new-only | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
 | P08-05 | actual Redmi screen-off, OS restrictions, force-stop and reboot | Hardware | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
 | P08-06 | actual device owner-consented synthetic new-event tests, verify no raw content or past history | Hardware | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
-| P08-07 | foreground-service/notification permission and boot-receiver behavior documented and tested on API 29 and current target; no silent background start. | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P08-07 | foreground-service/notification permission, API 34+ `dataSync` timeout degradation and boot-receiver behavior documented and tested on API 29 and current target; no silent background start. | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
 | P09-01 | no update/new stable/prerelease/private/error | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
 | P09-02 | malformed metadata/wrong repo/redirect/size cap | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
 | P09-03 | corrupted/interrupted/cancelled download cleanup | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
 | P09-04 | wrong hash/package/version/signing identity rejected | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
 | P09-05 | install denial/cancel/valid handoff | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
 | P09-06 | actual compatible APK update with database preservation (instrumented/device). Software tests pass; actual install and production signing are separate release gates. | Hardware | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
-| P09-07 | expected signer source and rotation policy documented; release build fails without expected signer hash; no trust-on-first-use. | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P09-07 | expected signer source and rotation policy documented; release build fails without expected signer hash; verifier uses injected `SignerTrust`; no trust-on-first-use. | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
 | P10-01 | full clean CI | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
 | P10-02 | synthetic end-to-end and negative paths | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
 | P10-03 | threat-model review and regression tests | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |

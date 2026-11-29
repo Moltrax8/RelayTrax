@@ -8,22 +8,22 @@ Depends on P06. Owns complete local activity/history and settings screens. No re
 
 ## Ordered steps
 
-1. Define a paginated local history projection with delivery state, feature, safe timestamp, device label and sanitized error. Do not expose token, chat ID, phone number or message bodies. Filter by feature/state/date. Text search is limited to safe metadata (feature/state/device label); v1 does not search encrypted notice payloads. Pagination is stable by `(occurred_at, id)` with an opaque cursor.
-2. Implement dashboard statistics using database queries: `sent` means acknowledged, `ambiguous` is distinct, `pending`/`retrying`/`failed`/`cancelled`/`expired` are separate. Do not present pending as sent or global statistics from local data.
-3. Implement retry review and cancellation/deletion confirmations. Retry only `FAILED` or `AMBIGUOUS` records when current authorization permits and the delivery is not expired/revoked. An ambiguous retry requires explicit duplicate-risk confirmation. Retry is a new attempt with audit, not a rewrite of sent evidence. Clearing history does not quietly delete pending or ambiguous work; show explicit choices and effects.
-4. Implement retention 7/30/90/180 days, default 30; expire pending deliveries at 7 days with a visible result. Remove orphaned events transactionally; never purge an event with an active lease or unresolved delivery. Audit retention is 30 days; update history is 30 days. Explain that deletion is local only and does not recall delivered Telegram messages.
+1. Define a paginated local history projection with delivery state, feature, safe timestamp, device label, decrypted recipient display label and sanitized error. Do not expose token, chat ID, phone number or message bodies. Filter by feature/state/date. Text search is limited to safe metadata (feature/state/device label); v1 does not search encrypted notice payloads. Pagination is stable by `(occurred_at, delivery_id)` with an opaque cursor; the cursor is not a raw ID.
+2. Implement dashboard statistics using database queries: `sent` means acknowledged, `ambiguous` is distinct, and `pending`/`sending`/`retrying`/`failed`/`cancelled`/`expired` are separate. `total` equals the sum. Do not present pending as sent or global statistics from local data.
+3. Implement retry review and cancellation/deletion confirmations. Retry only `FAILED` or `AMBIGUOUS` records when current authorization permits, the delivery is not expired/revoked, and `manualRetryCount < 3`. An ambiguous retry requires explicit duplicate-risk confirmation. Retry is a new audited attempt that resets the automatic attempt count, not a rewrite of sent evidence. Clearing history does not quietly delete pending or ambiguous work; show explicit choices and effects.
+4. Implement retention 7/30/90/180 days, default 30; expire pending deliveries at 7 days with a visible result. Apply the retention table in `ARCHITECTURE.md`: terminal rows age out, ambiguous rows stay until resolved, events are removed only when unreferenced, and an active lease is never purged. Audit retention is 30 days; update history is 30 days. Explain that deletion is local only and does not recall delivered Telegram messages.
 5. Complete settings: theme, device label, phone region, optional app lock, startup toggle default off, retention, privacy/license, diagnostics and updater entry. Disable unavailable features with a reason. No export/import.
-6. Apply the lock route matrix: history, settings and destination changes are guarded when enabled; emergency stop remains reachable. Lock state fails closed after process recreation.
+6. Apply the lock route matrix in `ARCHITECTURE.md`: history, settings, rules, call settings, destinations and updates are guarded when enabled; the dashboard and emergency stop remain reachable. Lock state fails closed after process recreation and deep links cannot bypass it.
 
 ## Function contracts
 
 | Symbol | Contract |
 |---|---|
-| `HistoryStore.page(filter: HistoryFilter, cursor: Cursor?, limit: Int): Page<HistoryItem>` | bounded stable order by time/id, safe projection, opaque cursor |
-| `HistoryStore.observeStats(): Flow<LocalStats>` | counts by state, ambiguity tracked, local scope |
-| `HistoryViewModel.requestRetry(id)` | explicit confirmation and authorization check; no retry of sent/cancelled/expired/revoked |
+| `HistoryStore.page(filter: HistoryFilter, cursor: Cursor?, limit: Int): Page<HistoryItem>` | bounded stable order by `(occurredAt, deliveryId)`, safe projection including recipient label, opaque cursor |
+| `HistoryStore.observeStats(): Flow<LocalStats>` | counts by every state including `SENDING`, ambiguity tracked, total equals the sum |
+| `HistoryViewModel.requestRetry(id)` | explicit confirmation, authorization check, `manualRetryCount < 3`, not expired/revoked; no retry of sent/cancelled/expired |
 | `HistoryViewModel.cancel(id)` | safe local cancellation of pending/retrying work; report in-flight uncertainty |
-| `HistoryStore.clearTerminal(before): Outcome<Int>` | transactional terminal-only deletion; preserve pending and ambiguous |
+| `HistoryStore.clearTerminal(before): Outcome<Int>` | transactional terminal-only deletion; preserve pending, sending, retrying and ambiguous |
 | `RetentionPolicy.evaluate(row: RetentionCandidate, now, settings): RetentionDecision` | distinguish expiry from deletion; no active-lease purge |
 | `RetentionWorker.runOnce(): Outcome<RetentionReport>` | transactional bounded cleanup, safe counts |
 | `SettingsViewModel.setRetention(days)` | validate allowed values, schedule cleanup |

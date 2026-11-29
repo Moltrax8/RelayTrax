@@ -1,6 +1,6 @@
 # Architecture and shared contracts
 
-Version 2.1 | Canonical specification. `Architecture/` is the only architecture source of truth. Do not create `docs/ARCHITECTURE.md` or any parallel copy; implementation docs link back here. `REFERENCE_ORIGINAL.md` is provenance only and is superseded by this package wherever details differ.
+Version 2.2 | Canonical specification. `Architecture/` is the only architecture source of truth. Do not create `docs/ARCHITECTURE.md`, any parallel copy, or reintroduce the superseded v1 brief; that brief is preserved only in git history at baseline commit `0be27d4`. Implementation docs link back here.
 
 ## Gradle modules and introduction order
 
@@ -48,9 +48,11 @@ interface MonotonicClock { fun elapsedMillis(): Long }
 interface IdFactory { fun next(): String }
 interface DispatcherProvider { val io: CoroutineDispatcher; val default: CoroutineDispatcher; val main: CoroutineDispatcher }
 
-class Secret private constructor(...) {
+class Secret private constructor(private val bytes: ByteArray) : AutoCloseable {
   fun <T> use(block: (ByteArray) -> T): T
+  override fun close() // best-effort zeroization
   override fun toString(): String = "Secret(redacted)"
+  companion object { fun copyOf(bytes: ByteArray): Secret }
 }
 
 class SecretHandle internal constructor(...) : AutoCloseable {
@@ -61,6 +63,16 @@ class SecretHandle internal constructor(...) : AutoCloseable {
 ```
 
 `DeviceId` is a random install-local value persisted once; never a SIM, IMEI, serial, Android ID, or advertising ID. Instants are UTC. Formatting takes an explicit `ZoneId`; production passes `ZoneId.systemDefault()` at preview/send time, tests inject a fixed zone.
+
+Policy versions are centralized. A consent record stores the policy version the user accepted; a mismatch blocks readiness until the user re-consents, and pending deliveries with the old version are invalidated.
+
+```kotlin
+object PolicyVersions {
+  const val DISCLOSURE = 1
+  const val SMS_NOTICE = 1
+  const val CALL_NOTICE = 1
+}
+```
 
 ### Features, capabilities and outcomes
 
@@ -130,14 +142,18 @@ data class RecipientApproval(
   val revokedAt: Instant?
 )
 
-data class TokenRecord(
-  val token: Secret,
+class TokenRecord internal constructor(
   val generation: TokenGeneration,
-  val replacedAt: Instant
-)
+  val replacedAt: Instant,
+  private val token: Secret
+) : AutoCloseable {
+  fun <T> useToken(block: (ByteArray) -> T): T
+  override fun close()
+  override fun toString(): String = "TokenRecord(redacted)"
+}
 ```
 
-A token replacement writes the token and its new generation in one authenticated vault record. It never splits them across DataStore and the vault. Re-approving a revoked recipient reuses the same `RecipientId`, sets `APPROVED`, increments `generation`, and updates `approvedAt`; old deliveries carry the old generation and are invalid.
+A token replacement writes the token and its new generation in one authenticated vault record. It never splits them across DataStore and the vault. The record is serialized as a versioned big-endian binary envelope `0x01 || generation(8) || replacedAtEpochMillis(8) || tokenUtf8` and stored as one `Secret`. Generation starts at 1; generation 0 means no token. Consumers that do not need the token use the `TokenAuthority` port and receive only the generation. Re-approving a revoked recipient reuses the same `RecipientId`, sets `APPROVED`, increments `generation`, and updates `approvedAt`; old deliveries carry the old generation and are invalid.
 
 ### Safe notices
 
@@ -167,11 +183,11 @@ data class SafeNotice(
   val policyVersion: Int
 )
 
-enum class CallKind { INCOMING, OUTGOING, MISSED, REJECTED, BLOCKED, UNKNOWN }
-enum class CallField { CATEGORY, TIME, DURATION, CONTACT, SIM, NUMBER }
+enum class CallKind { INCOMING, OUTGOING, MISSED, REJECTED, BLOCKED }
+enum class CallField { CATEGORY, DURATION, CONTACT, SIM, NUMBER }
 ```
 
-`SmsFields` has no body, text, OTP, or arbitrary payload slot. The SMS formatter always adds the fixed withheld-content marker. `CallFields` contains only fields the user approved and the platform actually supplied. Missing duration is `null`; a measured zero is `0`. Never infer a contact, number, SIM, or call kind the platform did not provide.
+`SmsFields` has no body, text, OTP, or arbitrary payload slot. The SMS formatter always adds the fixed withheld-content marker. `CallFields` contains only fields the user approved and the platform actually supplied. `CATEGORY` is mandatory for a call notice; `SafeNotice.occurredAt` is always included, so there is no optional time field. Missing duration is `null`; a measured zero is `0`. Never infer a contact, number, SIM, or call kind the platform did not provide. Unknown or unsupported platform categories are rejected by policy, not displayed as an invented `UNKNOWN` call kind.
 
 ### Delivery and authority
 
@@ -191,7 +207,8 @@ data class DeliveryRecord(
   val tokenGeneration: TokenGeneration,
   val policyVersion: Int,
   val state: DeliveryState,
-  val attempt: Int,
+  val attempt: Int,                 // completed automatic send attempts; starts at 0
+  val manualRetryCount: Int,        // explicit user retries; starts at 0, max 3
   val nextDueAt: Instant,
   val expiresAt: Instant,
   val leaseId: String?,
@@ -225,6 +242,7 @@ data class AuthoritySnapshot(
   val approval: RecipientApproval,
   val tokenGeneration: TokenGeneration,
   val monitoringState: MonitoringState,
+  val monitoringStartedAt: Instant?,
   val capability: CapabilitySnapshot,
   val policyVersion: Int
 )
@@ -232,7 +250,8 @@ data class AuthoritySnapshot(
 data class ApprovedDestination(
   val approvalId: RecipientId,
   val chatId: PrivateChatId,
-  val generation: Long
+  val generation: Long,
+  val expectedTokenGeneration: TokenGeneration // transport must not send with a different token
 )
 
 sealed interface SendOutcome {
@@ -252,7 +271,7 @@ enum class MonitoringState { INACTIVE, STARTING, ACTIVE, DEGRADED, STOPPING, BLO
 enum class MonitoringIntent { INACTIVE, ACTIVE }
 
 enum class ReadinessReason {
-  NO_CONSENT, NO_RECIPIENT, NO_TOKEN, PERMISSION_MISSING,
+  NO_CONSENT, POLICY_OUTDATED, NO_RECIPIENT, NO_TOKEN, PERMISSION_MISSING,
   NOTIFICATION_UNAVAILABLE, UNSUPPORTED, MONITORING_UNAVAILABLE, UNKNOWN
 }
 
@@ -267,7 +286,8 @@ data class ReadinessInput(
   val approvedRecipients: Int,
   val tokenPresent: Boolean,
   val capability: CapabilitySnapshot,
-  val monitoringAvailable: Boolean
+  val monitoringAvailable: Boolean,
+  val currentPolicyVersion: Int // PolicyVersions for the feature
 )
 
 sealed interface NoticeDecision {
@@ -321,7 +341,12 @@ data class InstalledIdentity(
   val signerSha256: Set<String>
 )
 
-data class VerifiedApk(val file: Path, val manifest: ReleaseManifest, val signerSha256: String)
+data class SignerTrust(
+  val expectedSha256: Set<String>, // build-time RELAY_RELEASE_CERT_SHA256; debug uses the debug signer set
+  val allowDebugSigner: Boolean
+)
+
+data class VerifiedApk(val file: Path, val manifest: ReleaseManifest, val signerSha256: Set<String>)
 
 sealed interface InstallHandoff {
   data object Launched : InstallHandoff
@@ -346,9 +371,9 @@ sealed interface CapabilityResult {
 }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-enum class LockMethod { BIOMETRIC, DEVICE_CREDENTIAL, PIN }
+enum class LockMethod { BIOMETRIC, DEVICE_CREDENTIAL } // v1 uses OS credential fallback; no app-specific PIN
 enum class LockTimeout { IMMEDIATE, THIRTY_SECONDS, ONE_MINUTE, FIVE_MINUTES }
-enum class GuardedArea { HISTORY, SETTINGS, DESTINATIONS }
+enum class GuardedArea { HISTORY, SETTINGS, DESTINATIONS } // SETTINGS covers rules, call settings and updates
 
 data class LockSession(val method: LockMethod, val unlockedAt: Instant)
 
@@ -392,6 +417,7 @@ data class SmsNoticeInput(
   val receivedAt: Instant,
   val subscriptionId: Int?,
   val simLabel: String?,
+  val simRegion: String?, // ISO 3166-1 alpha-2 when the platform exposes it; null = unknown
   val deviceId: DeviceId,
   val deviceLabel: String
 )
@@ -400,16 +426,19 @@ data class SmsNoticeContext(
   val consent: ConsentSnapshot,
   val capability: CapabilitySnapshot,
   val monitoringState: MonitoringState,
+  val monitoringStartedAt: Instant?,
   val policyVersion: Int,
   val activationBoundary: Instant,
   val now: Instant,
-  val includeSim: Boolean
+  val includeSim: Boolean,
+  val phoneRegion: String? // Settings.phoneRegion; used for local numeric normalization
 )
 
 data class CallLogWatermark(val lastId: Long, val lastDate: Instant)
 
 data class CallSummaryInput(
   val eventId: EventId,
+  val callLogId: Long, // Android CallLog.Calls._ID; required to prove new-only
   val platformCategory: Int,
   val numberRaw: String?,
   val contactLabel: String?,
@@ -425,15 +454,19 @@ data class CallNoticeContext(
   val consent: ConsentSnapshot,
   val capability: CapabilitySnapshot,
   val monitoringState: MonitoringState,
+  val monitoringStartedAt: Instant?,
   val policyVersion: Int,
   val activationBoundary: Instant,
+  val watermark: CallLogWatermark?, // null = feature not initialized; policy denies
   val now: Instant,
   val allowedFields: Set<CallField>
 )
 
+enum class UnsupportedCallCategory { VOICEMAIL, ANSWERED_EXTERNALLY, UNKNOWN_PLATFORM_VALUE, INVALID }
+
 sealed interface CategoryResult {
   data class Supported(val kind: CallKind) : CategoryResult
-  data class Unsupported(val reason: String) : CategoryResult
+  data class Unsupported(val reason: UnsupportedCallCategory) : CategoryResult
 }
 ```
 
@@ -468,7 +501,7 @@ sealed interface DeliveryEvent {
   data class SendAmbiguous(val reason: AmbiguityReason, val failure: Failure) : DeliveryEvent
   data object Cancel : DeliveryEvent
   data object Expire : DeliveryEvent
-  data object ManualRetry : DeliveryEvent
+  data class ManualRetry(val duplicateRiskAcknowledged: Boolean) : DeliveryEvent
 }
 
 data class Cursor(val value: String)
@@ -479,6 +512,7 @@ data class HistoryItem(
   val feature: Feature,
   val occurredAt: Instant,
   val deviceLabel: String,
+  val recipientLabel: String, // decrypted local display name; never the chat ID
   val state: DeliveryState,
   val ambiguity: AmbiguityReason?,
   val safeError: String?,
@@ -497,9 +531,10 @@ data class HistoryFilter(
 data class Page<T>(val items: List<T>, val nextCursor: Cursor?)
 
 data class LocalStats(
-  val total: Long,
+  val total: Long, // equals the sum of the fields below
   val sent: Long,
   val pending: Long,
+  val sending: Long,
   val retrying: Long,
   val ambiguous: Long,
   val failed: Long,
@@ -541,12 +576,22 @@ data class SourceApproval(
   val capability: CapabilitySnapshot
 )
 
-interface NoticeSession { fun close() }
+interface NoticeSession {
+  val events: Flow<PlatformNoticeEvent>
+  fun close() // idempotent
+}
+
+sealed interface PlatformNoticeEvent {
+  data class Sms(val input: SmsNoticeInput) : PlatformNoticeEvent
+  data class Call(val input: CallSummaryInput) : PlatformNoticeEvent
+}
 
 sealed interface BootDecision {
   data object Start : BootDecision
-  data class StayInactive(val reason: String) : BootDecision
+  data class StayInactive(val reasons: Set<ReadinessReason>) : BootDecision
 }
+
+data class MonitoringStatus(val state: MonitoringState, val startedAt: Instant?)
 
 data class DiagnosticReport(
   val monitoringState: MonitoringState,
@@ -557,7 +602,7 @@ data class DiagnosticReport(
   val notes: List<String>
 )
 
-data class WebhookInfo(val url: String?)
+data class WebhookInfo(val configured: Boolean) // never expose the webhook URL; it may contain a secret path
 
 data class ReleaseManifest(
   val schema: Int,
@@ -593,7 +638,7 @@ data class Settings(
   val phoneRegion: String?,                // ISO 3166-1 alpha-2; null until chosen/derived
   val smsIncludeSim: Boolean,              // default false
   val callCategories: Set<CallKind>,       // default empty
-  val callFields: Set<CallField>,          // default CATEGORY, TIME, DURATION
+  val callFields: Set<CallField>,          // default CATEGORY, DURATION; CATEGORY is mandatory
   val autostart: Boolean,                  // default false
   val retentionDays: Int,                  // 7, 30, 90, 180; default 30
   val appLockEnabled: Boolean,             // default false
@@ -622,7 +667,7 @@ Foreign keys are enabled. Coupled writes use Room transactions. Deletion policy 
 | `consent` | `feature` PK; `enabled`; `generation`; `policy_version`; `granted_at`; `updated_at`. Generation only increases; never reused after revocation. |
 | `recipient_approvals` | `id` PK; `chat_id_hash` BLOB NOT NULL UNIQUE (HMAC); `identity_ciphertext` BLOB NOT NULL (chat ID, display name, username); `state`; `generation`; `approved_at`; `revoked_at`; `updated_at`. Re-approval reuses the row and increments generation. |
 | `events` | `id` PK; `feature`; `device_id`; `occurred_at`; `payload_ciphertext` BLOB NOT NULL; `policy_version`; `created_at`; INDEX(`feature`,`occurred_at`), INDEX(`created_at`). No raw body or OTP column. |
-| `deliveries` | `id` PK; `event_id` FK events RESTRICT; `approval_id` FK recipient_approvals RESTRICT; `approval_generation`; `consent_generation`; `token_generation`; `policy_version`; `state`; `attempt`; `due_at`; `expires_at`; `lease_id`; `lease_until`; `ambiguity`; `safe_error`; `remote_message_id`; `created_at`; `updated_at`; UNIQUE(`event_id`,`approval_id`); INDEX(`state`,`due_at`), INDEX(`lease_until`), INDEX(`approval_id`). |
+| `deliveries` | `id` PK; `event_id` FK events RESTRICT; `approval_id` FK recipient_approvals RESTRICT; `approval_generation`; `consent_generation`; `token_generation`; `policy_version`; `state`; `attempt`; `manual_retry_count`; `due_at`; `expires_at`; `lease_id`; `lease_until`; `ambiguity`; `safe_error`; `remote_message_id`; `created_at`; `updated_at`; UNIQUE(`event_id`,`approval_id`); INDEX(`state`,`due_at`), INDEX(`lease_until`), INDEX(`approval_id`). |
 | `audit_events` | `id` PK; `action` TEXT; `result` TEXT; `occurred_at`; `safe_detail` TEXT?; INDEX(`occurred_at`). No bodies, tokens, chat IDs or phone numbers. |
 | `update_history` | `id` PK; `candidate_version_code`; `candidate_version_name`; `outcome`; `occurred_at`; `safe_failure` TEXT?; INDEX(`occurred_at`). |
 
@@ -636,13 +681,52 @@ Set `android:allowBackup="false"`, exclude the database, DataStore, cache and up
 
 | Port | Defined in | Implemented in | Notes |
 |---|---|---|---|
-| `Clock`, `MonotonicClock`, `IdFactory`, `DispatcherProvider` | domain | app/tests | fake clocks and dispatchers in tests |
+| `Clock`, `MonotonicClock`, `IdFactory`, `DispatcherProvider`, `JitterSource` | domain | app/tests | fake clocks, fixed jitter and dispatchers in tests |
 | `SettingsStore`, `ConsentStore`, `RecipientStore`, `SmsRuleStore`, `EventRepository`, `DeliveryRepository`, `HistoryStore`, `UpdateHistoryStore` | domain | `:core:data` | suspend I/O; Flow for observation |
 | `SecretVault`, `FieldCipher`, `KeyedHasher`, `AppLockController` | domain | `:core:security` | no plaintext fallback |
-| `PermissionProbe`, `DeviceInfoProvider`, `MonitoringController`, `PlatformNoticeSource`, `NotificationController`, `MiuiDiagnostics` | domain | `:core:platform` / app | supported platform APIs only |
-| `NotificationTransport` | domain | `:core:telegram` | typed `SafeNotice` only |
-| `ReleaseSource`, `PackageVerifier`, `InstallLauncher` | domain | `:core:update` / app | no Android types in domain |
+| `PermissionProbe`, `DeviceInfoProvider`, `MonitoringController`, `PlatformNoticeSource`, `NotificationController`, `PermissionMonitor`, `MiuiDiagnostics` | domain | `:core:platform` / app | supported platform APIs only |
+| `TokenAuthority` | domain | `:core:telegram` | exposes only the current token generation; never the token |
+| `NotificationTransport` | domain | `:core:telegram` | typed `SafeNotice` only; checks `ApprovedDestination.expectedTokenGeneration` |
+| `AuthorityProvider`, `AuthorityChangeBus` | domain | app composition root | assembles current authority; broadcasts invalidation changes |
+| `NoticeFormatter` | domain | `:core:domain` | one canonical plain-text formatter used by previews and transport |
+| `ReleaseSource`, `PackageVerifier`, `InstallLauncher` | domain | `:core:update` / app | no Android types in domain; verifier receives `SignerTrust` |
 | `ReadinessPolicy`, `SmsNoticePolicy`, `CallNoticePolicy`, `RetryPolicy`, `DeliveryStateMachine`, `RetentionPolicy`, `BootPolicy` | domain | domain | pure, deterministic, injectable clock |
+
+Review-added port signatures:
+
+```kotlin
+interface TokenAuthority { fun currentGeneration(): Outcome<TokenGeneration> }
+
+interface AuthorityProvider {
+  fun snapshot(feature: Feature, approvalId: RecipientId): Outcome<AuthoritySnapshot>
+}
+
+interface AuthorityChangeBus {
+  fun emit(change: AuthorityChange)
+  fun observe(): Flow<AuthorityChange>
+}
+
+fun interface JitterSource { fun nextFactor(): Double } // 0.8..1.2 inclusive
+
+interface NoticeFormatter { fun format(notice: SafeNotice, zone: ZoneId): String } // 1..3,500 UTF-16 units
+
+interface PermissionMonitor { fun observe(): Flow<CapabilitySnapshot> }
+
+interface NotificationController {
+  fun showActive(status: MonitoringStatus): Outcome<Unit>
+  fun clear(): Outcome<Unit>
+}
+
+interface MonitoringController {
+  fun startLocally(): Outcome<MonitoringState>
+  fun stopLocally(): Outcome<Unit>
+  fun observe(): Flow<MonitoringStatus>
+}
+
+interface PlatformNoticeSource {
+  fun open(approval: SourceApproval): Outcome<NoticeSession>
+}
+```
 
 One device has local authority only. A shared bot does not imply synchronized recipients, device presence, global revocation, or global token rotation. Local recipient and feature approvals are immutable generation boundaries; changes invalidate pending work rather than silently rerouting it. Stop prevents future collection and future sends; an already accepted external request may be irrevocable. Do not claim distributed exactly-once delivery.
 
@@ -669,13 +753,71 @@ Use OkHttp with kotlinx.serialization. Telegram base `https://api.telegram.org`;
 
 ## Delivery semantics
 
-- Fan-out is all-or-nothing per event: validate every destination and the queue cap in one transaction, then insert the event and all destination rows. Never partially fan out. Return per-recipient results.
+- Fan-out is all-or-nothing per event: `DeliveryRepository.enqueueAll(notice, authorities, now)` validates every destination and the queue cap, inserts the event if absent and all destination rows in one Room transaction, and returns per-recipient results. Never partially fan out. `DeliveryCoordinator.enqueue` is the only production caller.
 - Queue cap is 1,000 outstanding destination deliveries (`PENDING`, `SENDING`, `RETRYING`, `AMBIGUOUS`). A full queue returns `QUEUE_FULL`; never silently drop.
 - State transitions: `PENDING`/`RETRYING` -> `SENDING` -> `SENT`/`RETRYING`/`FAILED`/`AMBIGUOUS`/`CANCELLED`; `PENDING`/`RETRYING` -> `CANCELLED`/`EXPIRED`; `AMBIGUOUS` -> `FAILED`/`CANCELLED` or an explicit confirmed retry; terminal `SENT`/`FAILED`/`CANCELLED`/`EXPIRED` never silently becomes pending.
 - Claim is a transactional lease. A stale lease becomes `AMBIGUOUS` if an external request might have occurred. Completion is compare-and-set against the active lease. No exactly-once claim.
 - Authorization is re-checked at dequeue and immediately before dispatch against the current consent generation, approval generation, token generation, policy version, monitoring state and capability snapshot. Mismatch cancels or blocks; unknown denies.
-- Retry: base 30 s, factor 2, cap 1 h, jitter +/-20%, honor server `retry_after`, maximum 8 attempts, expiry 7 days. No busy loops. Work input contains IDs only, never payloads or tokens.
+- Retry: base 30 s, factor 2, cap 1 h, jitter +/-20%, honor server `retry_after`, maximum 8 automatic attempts, expiry 7 days. `attempt` is the count of completed automatic sends and starts at 0; a send that returns a retryable failure increments it before scheduling. No busy loops. Work input contains IDs only, never payloads or tokens.
+- Manual retry is allowed only for `FAILED` or `AMBIGUOUS`, before `expiresAt`, when current authorization permits, and while `manualRetryCount < 3`. It increments `manualRetryCount`, resets `attempt` to 0, sets `PENDING`, clears the lease and `safeError`, and keeps the original `expiresAt`. An `AMBIGUOUS` retry requires explicit duplicate-risk acknowledgement. It is a new audited attempt, never a rewrite of sent evidence.
 - `SENT` requires a valid acknowledgement. Ambiguous outcomes are visible and require user review before retry. Local stop/revoke cancels future sends; in-flight accepted requests may be irreversible.
+
+## Policy versions and re-consent
+
+- `PolicyVersions` is the only source of current disclosure, SMS and call policy versions. Bump a version only with an ADR and a migration note.
+- A consent record stores the exact version the user accepted. If an enabled feature's stored version differs from the current version, readiness is blocked with `POLICY_OUTDATED`; the UI must show the new disclosure and require a fresh local decision. Consent is never silently upgraded.
+- Re-consent increments the consent generation and emits `AuthorityChange.ConsentChanged`; pending deliveries with the old generation or policy version are cancelled by `DeliveryCoordinator.cancelInvalidated`.
+- At startup, a policy-version mismatch emits `AuthorityChange.PolicyChanged` once and blocks readiness until re-consent. It never silently rewrites stored consent.
+- `Settings.disclosureVersion` records the last displayed disclosure. A material disclosure change bumps the relevant feature policy version as well, so acceptance cannot be inferred from an old display.
+
+## Retention rules
+
+`RetentionPolicy` is deterministic and uses `Clock`, never wall-clock guesses:
+
+| Record | Rule |
+|---|---|
+| `PENDING`, `SENDING`, `RETRYING` | Keep until terminal or until `expiresAt`; at expiry return `Expire` (state `EXPIRED`). Never delete while a lease is active. |
+| `AMBIGUOUS` | Keep until the user resolves it or explicitly clears it; never auto-delete as an unresolved delivery. |
+| `SENT`, `FAILED`, `CANCELLED`, `EXPIRED` | Delete after `retentionDays` measured from the terminal `updatedAt`. |
+| `events` | Delete only when no delivery references it; cascade is explicit, never a blind table wipe. |
+| `audit_events` | Delete after 30 days. |
+| `update_history` | Delete after 30 days. |
+
+`RetentionWorker` runs bounded batches in one transaction, reports safe counts, and leaves orphan cleanup to a second transactional pass. Clearing history never deletes pending or ambiguous work.
+
+## Foreground service and degraded monitoring
+
+- API 29-33: the `dataSync` foreground service may run while monitoring is active, with the persistent visible notification and stop action.
+- API 34+: `dataSync` is time-limited by the OS. When the system signals timeout, the service must stop, set `DEGRADED`, keep the manifest `SMS_RECEIVED` receiver active if permission allows, and schedule `CallLogReconciliationWorker` at the platform minimum periodic interval (15 minutes) to read only new call-log rows above the watermark. No restart loop, no hidden service, no permission bypass.
+- In `DEGRADED`, SMS notices may continue through the manifest receiver; call summaries are best-effort and visibly delayed. The UI must say which feature is degraded and keep stop reachable.
+- `MonitoringState.DEGRADED` means at least one enabled feature is healthy while at least one enabled feature is blocked or delayed. If no enabled feature is healthy, the state is `BLOCKED`.
+- A user stop cancels the reconciliation worker, closes all sessions and clears the indicator. The app never labels a suspended feature as active.
+
+## Lock route matrix
+
+When app lock is enabled, the following applies. Emergency stop is always reachable from the dashboard and the monitoring notification.
+
+| Route | Locked behavior |
+|---|---|
+| Dashboard / monitoring status | Visible; start requires unlock; stop always allowed |
+| Onboarding and disclosure | Visible until onboarding completes; no monitoring can start |
+| History list and detail | Guarded |
+| Settings | Guarded |
+| SMS rules and call settings | Guarded |
+| Telegram token and destinations | Guarded |
+| Updates | Guarded |
+| Lock screen | Unguarded |
+| Permission dialogs and OS settings handoff | Unguarded |
+
+Process recreation always restores `Locked`; no route bypasses the gate through a deep link.
+
+## Pairing protocol bounds
+
+- One in-memory session per device, 5-minute lifetime, at most 5 candidates. Process death cancels the session; expired or reused sessions are denied.
+- Before opening, call `getWebhookInfo`. A configured webhook is a `CONFLICT`; never delete it.
+- At start, call `getUpdates(offset=-1, limit=1)` to learn the latest update ID. Poll only with `offset=startUpdateId+1`, `limit=100`, `timeout=0`, `allowed_updates=["message"]`, every 2 seconds.
+- Accept only private, non-bot `/start` messages whose `message.date` is at or after `session.startedAt` (second precision). Do not auto-confirm. A `409` from `getUpdates` is a shared-bot conflict; cancel the session and show the reason.
+- On confirm or cancel, acknowledge consumed updates with `offset=maxSeenUpdateId+1`. Document that pairing consumes bot-wide updates and is a sequential user procedure, not a distributed lock.
 
 ## Defaults and limits
 
@@ -685,7 +827,8 @@ Centralize in `Limits.kt`; test boundary values; revise only through an ADR. The
 |---|---|
 | Outstanding destination deliveries | 1,000 |
 | Delivery expiry | 7 days |
-| Retry attempts | 8 |
+| Retry attempts | 8 automatic |
+| Manual retries | 3 |
 | Retry base / cap / jitter | 30 s / 1 h / +/-20% |
 | Claim lease | 2 min |
 | Worker batch | 20 deliveries |
@@ -703,7 +846,8 @@ Centralize in `Limits.kt`; test boundary values; revise only through an ADR. The
 | Raw sender input | 1-64 characters |
 | Canonical alphanumeric sender | 1-32 characters |
 | Notice text | 1-3,500 UTF-16 units |
-| Pairing session / candidates | 5 min / 5 |
+| Pairing session / candidates / poll | 5 min / 5 / 2 s |
+| Call-log reconciliation interval (degraded) | 15 min platform minimum |
 | Telegram token | 20-256 characters |
 | Bot username / chat display name | 64 / 128 characters |
 | Contact label | 1-128 characters |
@@ -716,4 +860,4 @@ Centralize in `Limits.kt`; test boundary values; revise only through an ADR. The
 
 ## Logging and diagnostics
 
-Logs, crash output and diagnostics contain only allowlisted enums, counts, durations, versions and bounded safe messages. Never log tokens, chat IDs, phone numbers, sender keys, SMS content, notice payloads, APK URLs with credentials, or signing secrets. Use a `DiagnosticSanitizer` with an allowlist. No analytics, telemetry, third-party crash SDK, or remote administration. No screenshots or test artifacts with real communications.
+Logs, crash output and diagnostics contain only allowlisted enums, counts, durations, versions and bounded safe messages. Never log tokens, chat IDs, phone numbers, sender keys, SMS content, notice payloads, APK URLs with credentials, or signing secrets. Use a `DiagnosticSanitizer` with an allowlist. `DiagnosticReport.notes` is capped at 10 allowlisted entries of 1-128 characters; no free-form device data. No analytics, telemetry, third-party crash SDK, or remote administration. No screenshots or test artifacts with real communications.

@@ -4,7 +4,7 @@ Depends on P00 software gate. Owns core domain/data/security and DI composition.
 
 ## Files
 
-`core/domain/.../model/{Ids,Consent,SafeNotice,Delivery,Failures,Limits,Settings}.kt`, `.../ports/{Clock,MonotonicClock,IdFactory,DispatcherProvider,SettingsStore,ConsentStore,RecipientStore,SmsRuleStore,EventRepository,DeliveryRepository,HistoryStore,UpdateHistoryStore,SecretVault,FieldCipher,KeyedHasher}.kt`; `core/data/.../db/{RelayDatabase,Entities,Daos,Migrations}.kt`; `.../repository/`; `core/security/.../{KeystoreVault,KeystoreFieldCipher,KeystoreKeyedHasher}.kt`; `app/.../di/AppModule.kt`, backup rules, `schemas/`.
+`core/domain/.../model/{Ids,Consent,SafeNotice,Delivery,Failures,Limits,Settings,MonitoringState,TokenRecord,PolicyVersions,FieldAad}.kt`, `.../ports/{Clock,MonotonicClock,IdFactory,DispatcherProvider,SettingsStore,ConsentStore,RecipientStore,SmsRuleStore,EventRepository,DeliveryRepository,HistoryStore,UpdateHistoryStore,SecretVault,FieldCipher,KeyedHasher,AuthorityChangeBus,LocalResetUseCase}.kt`; `core/data/.../db/{RelayDatabase,Entities,Daos,Migrations}.kt`; `.../repository/`; `core/security/.../{KeystoreVault,KeystoreFieldCipher,KeystoreKeyedHasher}.kt`; `app/.../di/AppModule.kt`, backup rules, `schemas/`.
 
 ## Modules introduced
 
@@ -14,10 +14,10 @@ Depends on P00 software gate. Owns core domain/data/security and DI composition.
 
 1. Add the shared domain types, typed outcomes, validation and fake clock/dispatchers. Define port signatures before Room mapping. Keep the domain free of Android, Room, HTTP and Compose types.
 2. Create the Room schema with foreign keys, unique indexes, encrypted-field envelopes and exported schemas. Store a keyed HMAC (`sender_key_hash`, `chat_id_hash`) for equality/uniqueness; store randomized ciphertext separately for display/decryption. Test transactional rollback and constraints. Use repository mappings.
-3. Implement DataStore settings exactly as `ARCHITECTURE.md` defines. Centralize defaults and validation in `Limits.kt`. `SettingsStore.update(transform)` performs an atomic validated edit; concurrent writers cannot partially merge sets. Consent changes increment generation only for material changes; no generation reuse after revocation.
-4. Implement authenticated encrypted storage via Android Keystore: AES-256-GCM, 12-byte nonce, AAD bound to alias/table/row ID, ciphertext envelope `version || nonce || ciphertext`. The token record and its generation are written as one vault value. Distinguish missing, invalidated and corrupted keys. Exclude sensitive files from backup; fail closed and require local reset if unusable. No plaintext fallback.
+3. Implement DataStore settings exactly as `ARCHITECTURE.md` defines. Centralize defaults and validation in `Limits.kt`. `SettingsStore.update(transform)` performs an atomic validated edit; concurrent writers cannot partially merge sets. A consent change is material when `enabled` changes or the accepted `policyVersion` changes; an idempotent set of the same value does not increment generation. `grantedAt` is the time of the current enable and is `null` while disabled. No generation reuse after revocation.
+4. Implement authenticated encrypted storage via Android Keystore: AES-256-GCM, 12-byte nonce, AAD bound to alias/table/row ID, ciphertext envelope `version || nonce || ciphertext`. Define a `FieldAad(alias, table, rowId)` value object so callers cannot forget the binding. The token record and its generation are serialized as the versioned envelope in `ARCHITECTURE.md` and written as one vault value. Distinguish missing, invalidated and corrupted keys. Exclude sensitive files from backup; fail closed and require local reset if unusable. No plaintext fallback.
 5. Implement `KeyedHasher` with a separate Keystore-backed HMAC key. Key loss makes encrypted rules/recipients unusable; document the reset path. v1 does not rotate this key.
-6. Wire DI, test fakes and a startup migration-failure screen. No destructive fallback. Test clean build, migration fixture and backup exclusion.
+6. Wire DI, test fakes and a startup migration-failure screen. No destructive fallback. Implement `LocalResetUseCase.resetAll()` behind an explicit typed confirmation: it closes the database, clears DataStore, deletes vault aliases and the encrypted database, then restarts onboarding. It never runs automatically and never falls back to plaintext. Test clean build, migration fixture and backup exclusion.
 
 ## Function contracts
 
@@ -27,16 +27,18 @@ Depends on P00 software gate. Owns core domain/data/security and DI composition.
 | `SettingsStore.observe(): Flow<Settings>` | validated immutable settings, safe defaults; no token |
 | `SettingsStore.update(transform): Outcome<Settings>` | atomic validated read-modify-write; reject invalid retention/labels/regions/lock states |
 | `ConsentStore.get(feature): ConsentSnapshot` | default disabled; no implicit consent |
-| `ConsentStore.setLocalConsent(feature, enabled, policyVersion): Outcome<ConsentSnapshot>` | transactional generation update, explicit local action; stale generation unusable |
+| `ConsentStore.setLocalConsent(feature, enabled, policyVersion): Outcome<ConsentSnapshot>` | transactional generation update, explicit local action; emits `AuthorityChange.ConsentChanged` on a material change; stale generation unusable |
 | `RecipientStore.list(): List<RecipientApproval>` | return local approvals including revoked state as needed |
 | `RecipientStore.upsertApproval(approval: RecipientApproval): Outcome<RecipientApproval>` | encrypted identity plus HMAC lookup; re-approval reuses the row and increments generation |
 | `EventRepository.insertIfAbsent(notice): Outcome<InsertResult>` | validated safe metadata only; duplicate identity idempotent; conflicting payload rejected |
 | `SecretVault.put(alias, secret): Outcome<Unit>` | authenticated encryption, redact failure; never persist plaintext |
 | `SecretVault.read(alias): Outcome<SecretHandle>` | scoped access; key loss typed; secret not printable; handle closes/zeroizes best-effort |
 | `SecretVault.remove(alias): Outcome<Unit>` | remove local ciphertext/key when appropriate; no silent fallback |
-| `FieldCipher.encrypt(plaintext, aad): Outcome<ByteArray>` | authenticated envelope; no plaintext fallback |
-| `FieldCipher.decrypt(ciphertext, aad): Outcome<ByteArray>` | typed corruption/key-loss failure |
-| `KeyedHasher.hash(value): ByteArray` | HMAC-SHA256 for equality lookup; never a plain unkeyed hash of a phone number or chat ID |
+| `FieldCipher.encrypt(plaintext: ByteArray, aad: FieldAad): Outcome<ByteArray>` | authenticated envelope; no plaintext fallback |
+| `FieldCipher.decrypt(ciphertext: ByteArray, aad: FieldAad): Outcome<ByteArray>` | typed corruption/key-loss failure |
+| `KeyedHasher.hash(value: String): ByteArray` | HMAC-SHA256 for equality lookup; never a plain unkeyed hash of a phone number or chat ID |
+| `AuthorityChangeBus.emit(change)` / `observe(): Flow<AuthorityChange>` | in-process invalidation signal; startup reconciliation covers process death |
+| `LocalResetUseCase.resetAll(): Outcome<Unit>` | explicit local reset after key loss or migration failure; no automatic or plaintext fallback |
 | `DatabaseFactory.open(): Outcome<RelayDatabase>` | migrations explicit; do not wipe user data on failure |
 
 ## Tests and exit

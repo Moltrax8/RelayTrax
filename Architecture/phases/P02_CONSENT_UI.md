@@ -4,7 +4,7 @@ Depends on P01. Owns theme/navigation, onboarding and readiness; later phase scr
 
 ## Files
 
-`core/ui/.../{Theme,StatusChip,ErrorPanel,ConfirmationDialog}.kt`, `app/.../navigation/RelayNavHost.kt`, `app/.../feature/onboarding/{OnboardingScreen,OnboardingViewModel,OnboardingState}.kt`, `app/.../feature/dashboard/`, `core/domain/.../ports/AppLockController.kt`, `core/domain/.../model/LockState.kt`, `core/security/.../AndroidAppLockController.kt`, `app/.../security/LockGate.kt`, `core/domain/.../policy/ReadinessPolicy.kt`.
+`core/ui/.../{Theme,StatusChip,ErrorPanel,ConfirmationDialog}.kt`, `app/.../navigation/RelayNavHost.kt`, `app/.../feature/onboarding/{OnboardingScreen,OnboardingViewModel,OnboardingState}.kt`, `app/.../feature/dashboard/`, `core/domain/.../ports/{AppLockController,MonitoringController}.kt`, `core/domain/.../model/{LockState,MonitoringStatus}.kt`, `core/security/.../AndroidAppLockController.kt`, `app/.../security/LockGate.kt`, `core/domain/.../policy/ReadinessPolicy.kt`.
 
 ## Modules introduced
 
@@ -14,22 +14,25 @@ Depends on P01. Owns theme/navigation, onboarding and readiness; later phase scr
 
 1. Define the Material 3 theme, system/light/dark mode, accessible typography, navigation routes and state models. Implement the dashboard with an explicitly inactive state.
 2. Onboarding: disclose data categories/destinations, the absence of end-to-end encryption in Telegram bot chats, permission choices, device label and local consent prerequisites. No consent bundled with install or assumed from granting permission. Setup completion is distinct from monitoring enabled.
-3. Implement `ReadinessPolicy` and start/stop intent contracts. In P02, production start remains unavailable until P08 wiring and the verified permission/consent gate; tests use a fake monitoring port. No mock success in production.
-4. Optional local app lock via supported `BiometricPrompt`/device-credential mechanisms. If a separate PIN is implemented, use a vetted KDF, salt, rate limit and documented recovery. Default off. Stop is always reachable. No plaintext PIN. Lock state fails closed after process recreation.
-5. Add lifecycle lock behavior. When enabled, guard history, settings and destination changes; keep emergency stop reachable. Define the route matrix explicitly and test it.
+3. Implement `ReadinessPolicy` and the `MonitoringController` port. In P02, the production implementation is an explicit `UnavailableMonitoringController` that returns `UNSUPPORTED`; tests use a fake. Start remains unavailable until P08 wiring and the verified permission/consent gate. No mock success in production. Readiness must block an enabled feature whose consent `policyVersion` differs from `PolicyVersions`.
+4. Optional local app lock via supported `BiometricPrompt`/device-credential mechanisms. v1 does not implement an app-specific PIN; `LockMethod` is `BIOMETRIC` or `DEVICE_CREDENTIAL`, and the OS credential is the fallback. Default off. Stop is always reachable. Lock state fails closed after process recreation. No plaintext PIN or secret.
+5. Add lifecycle lock behavior. When enabled, apply the route matrix in `ARCHITECTURE.md`; keep emergency stop reachable from the dashboard and notification. Test every guarded and unguarded route, including deep links.
 6. Test navigation, accessibility, denial, local revocation and device-label bounds. Screen previews use synthetic data only.
 
 ## Function contracts
 
 | Symbol | Contract |
 |---|---|
-| `ReadinessPolicy.evaluate(input: ReadinessInput, feature): Readiness` | list unmet consent, permission, recipient, token, notification and monitoring prerequisites; deny unknown |
+| `ReadinessPolicy.evaluate(input: ReadinessInput, feature): Readiness` | list unmet consent, policy-version, permission, recipient, token, notification and monitoring prerequisites; deny unknown |
 | `OnboardingViewModel.acceptDisclosure(version)` | record displayed version; does not activate monitoring |
 | `OnboardingViewModel.setDeviceLabel(label)` | normalize and validate 1-64 characters; no hardware identifiers |
 | `OnboardingViewModel.setPhoneRegion(region)` | validate ISO 3166-1 alpha-2; required before numeric SMS rules when SIM/locale region is unavailable |
-| `OnboardingViewModel.setFeatureConsent(feature, enabled)` | explicit local decision; store generation |
-| `DashboardViewModel.requestStart()` | check readiness; use the monitoring port only; unavailable implementation reports disabled |
-| `DashboardViewModel.stop()` | always reachable; mark inactive and invoke the cancellation port |
+| `OnboardingViewModel.setFeatureConsent(feature, enabled)` | explicit local decision; store generation and the current `PolicyVersions` value for that feature |
+| `DashboardViewModel.requestStart()` | check readiness; use `MonitoringController` only; the P02 implementation reports `UNSUPPORTED` |
+| `DashboardViewModel.stop()` | always reachable; call `MonitoringController.stopLocally()` and show the resulting state |
+| `MonitoringController.startLocally(): Outcome<MonitoringState>` | P02 fake/unavailable only; real Android implementation arrives in P08 |
+| `MonitoringController.stopLocally(): Outcome<Unit>` | invalidate intent, cancel queued work through the P06 coordinator when present, close sources |
+| `MonitoringController.observe(): Flow<MonitoringStatus>` | runtime state plus `startedAt`; never a stored intention |
 | `AppLockController.enable(method): Outcome<Unit>` | local verified credential; no unsafe fallback |
 | `AppLockController.authenticate(): Outcome<LockSession>` | platform-approved interaction; cancellation leaves locked |
 | `AppLockController.onBackground()` | expire session per configured timeout; default immediate lock |

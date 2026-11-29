@@ -1,5 +1,6 @@
 # Android / Gradle
 .gradle/
+.kotlin/
 **/build/
 local.properties
 *.iml
@@ -12,10 +13,15 @@ captures/
 *.ap_
 *.dex
 *.class
+*.hprof
 
 # Signing and secrets
 *.jks
 *.keystore
+*.p12
+*.pem
+*.der
+*.csr
 keystore.properties
 secrets.properties
 .env

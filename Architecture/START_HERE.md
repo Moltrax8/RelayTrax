@@ -1,12 +1,12 @@
 # RelayTrax — executable modular engineering plan
 
-Version 2.1 | English | Specification, not implemented code
+Version 2.2 | English | Specification, not implemented code
 
 ## Agent entry point
 
-Read this file, `ARCHITECTURE.md`, `ENGINEERING_PROTOCOL.md`, and `ACCEPTANCE_MATRIX.md`. Read the next phase file in full before changing code. `REFERENCE_ORIGINAL.md` is retained for provenance only and is superseded by this package wherever details differ; do not follow its earlier one-module or pre-hardening decisions. Implement and verify one phase at a time.
+Read this file, `ARCHITECTURE.md`, `ENGINEERING_PROTOCOL.md`, and `ACCEPTANCE_MATRIX.md`. Read the next phase file in full before changing code. Implement and verify one phase at a time.
 
-`Architecture/` is the canonical specification. Keep exactly one copy: edit these files in place, and make implementation docs link here. Do not create `docs/ARCHITECTURE.md`, versioned copies, or duplicate phase files. Function names and paths below are proposed implementation contracts; changes require an ADR, updated tests and a documented rationale. Do not produce empty stubs and call a phase complete.
+`Architecture/` is the canonical specification. Keep exactly one copy: edit these files in place, and make implementation docs link here. Do not create `docs/ARCHITECTURE.md`, versioned copies, duplicate phase files, or reintroduce the superseded v1 brief; that brief is preserved only in git history at baseline commit `0be27d4`. Function names and paths below are proposed implementation contracts; changes require an ADR, updated tests and a documented rationale. Do not produce empty stubs and call a phase complete.
 
 ## Target
 
@@ -17,6 +17,8 @@ Privacy boundary inherited from the original plan: owner-controlled, explicit lo
 ## Code-readiness decision
 
 This package is ready to start P00, but it is not evidence that the product is feasible on the target device. The critical go/no-go is Android 10's hard restriction on `RECEIVE_SMS` and `READ_CALL_LOG`: a sideloaded app may be denied those permissions even after a runtime dialog. P00 must prove the normal user-approved installation and permission path on the actual Redmi. If either capability is denied, record the feature as `UNSUPPORTED`, stop that production scope, and re-scope or stop the release; do not hijack the default SMS/dialer role, scrape notifications, use accessibility, root, hidden APIs, or OEM back doors. Software phases may continue while the hardware gate is blocked, but no phase may claim production support without the gate.
+
+Version 2.2 closes the review gaps that would otherwise force implementation guesses: one canonical notice formatter, a domain token-authority port, an authority provider and change bus, a typed platform notice event stream, call-log watermark and SMS-region inputs, explicit policy versions, manual-retry accounting, strict signer trust, and an honest Android 14+ foreground-service degradation path. It also removes the superseded v1 brief so there is exactly one specification.
 
 If a coding agent finds an unresolved ambiguity, missing contract, contradictory default, or unbounded input, fix the specification and add a test expectation before writing the implementation. Do not invent a silent third behavior.
 
