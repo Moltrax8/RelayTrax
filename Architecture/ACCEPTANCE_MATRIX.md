@@ -64,13 +64,13 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P08-05 | actual Redmi screen-off, OS restrictions, force-stop and reboot | Hardware | [phase](phases/P08_BACKGROUND.md) | BLOCKED | [P08](../docs/evidence/P08.md) |
 | P08-06 | actual device owner-consented synthetic new-event tests, verify no raw content or past history | Hardware | [phase](phases/P08_BACKGROUND.md) | BLOCKED | [P08](../docs/evidence/P08.md) |
 | P08-07 | foreground-service/notification permission, API 34+ `dataSync` timeout degradation, `Service.onTimeout` where available and boot-receiver behavior documented and tested on API 29 and the pinned target SDK; no silent background start. | Software | [phase](phases/P08_BACKGROUND.md) | PASS | [P08](../docs/evidence/P08.md) |
-| P09-01 | no update/new stable/prerelease/private/error | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
-| P09-02 | malformed metadata/wrong repo/redirect/size cap/manifest fetch | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
-| P09-03 | corrupted/interrupted/cancelled download cleanup | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
-| P09-04 | wrong hash/package/version/signer set rejected and `minSdk` above the device API rejected | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
-| P09-05 | install denial/cancel/valid handoff | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
-| P09-06 | actual compatible APK update with database preservation (instrumented/device). Software tests pass; actual install and production signing are separate release gates. | Hardware | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
-| P09-07 | expected signer source and rotation policy documented; comma-separated signer set validated; release build fails without expected signer hash; verifier uses injected `SignerTrust`; no trust-on-first-use. | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
+| P09-01 | no update/new stable/prerelease/private/error | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
+| P09-02 | malformed metadata/wrong repo/redirect/size cap/manifest fetch | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
+| P09-03 | corrupted/interrupted/cancelled download cleanup | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
+| P09-04 | wrong hash/package/version/signer set rejected and `minSdk` above the device API rejected | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
+| P09-05 | install denial/cancel/valid handoff | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
+| P09-06 | actual compatible APK update with database preservation (instrumented/device). Software tests pass; actual install and production signing are separate release gates. | Hardware | [phase](phases/P09_UPDATER.md) | BLOCKED | [P09](../docs/evidence/P09.md) |
+| P09-07 | expected signer source and rotation policy documented; comma-separated signer set validated; release build fails without expected signer hash; verifier uses injected `SignerTrust`; no trust-on-first-use. | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
 | P10-01 | full clean CI | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
 | P10-02 | synthetic end-to-end and negative paths | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
 | P10-03 | threat-model review and regression tests | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |

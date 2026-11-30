@@ -42,6 +42,7 @@ fun SettingsRoute(
     viewModel: SettingsViewModel,
     onOpenConsent: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -59,6 +60,7 @@ fun SettingsRoute(
         onLockTimeout = { scope.launch { viewModel.setLockTimeout(it) } },
         onOpenConsent = onOpenConsent,
         onOpenDiagnostics = onOpenDiagnostics,
+        onOpenUpdates = onOpenUpdates,
         modifier = modifier,
     )
 }
@@ -76,6 +78,7 @@ fun SettingsContent(
     onLockTimeout: (LockTimeout) -> Unit,
     onOpenConsent: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var lockMethod by remember(settings.appLockMethod) { mutableStateOf(settings.appLockMethod ?: LockMethod.BIOMETRIC) }
@@ -160,10 +163,9 @@ fun SettingsContent(
             OutlinedButton(onClick = onOpenDiagnostics, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.settings_diagnostics))
             }
-            OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onOpenUpdates, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.settings_updates))
             }
-            Text(stringResource(R.string.settings_updates_unavailable), style = MaterialTheme.typography.bodySmall)
         }
 
         Section(R.string.settings_privacy_title) {

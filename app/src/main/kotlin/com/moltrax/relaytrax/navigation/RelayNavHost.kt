@@ -1,11 +1,11 @@
 package com.moltrax.relaytrax.navigation
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,8 +14,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +33,8 @@ import com.moltrax.relaytrax.feature.dashboard.AppReadinessInputProvider
 import com.moltrax.relaytrax.feature.history.HistoryRoute
 import com.moltrax.relaytrax.feature.history.HistoryViewModel
 import com.moltrax.relaytrax.feature.settings.SettingsRoute
+import com.moltrax.relaytrax.feature.updates.UpdateRoute
+import com.moltrax.relaytrax.feature.updates.UpdateViewModel
 import com.moltrax.relaytrax.feature.settings.SettingsViewModel
 import com.moltrax.relaytrax.feature.dashboard.DashboardRoute
 import com.moltrax.relaytrax.feature.dashboard.DashboardViewModel
@@ -216,11 +216,15 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
                         viewModel = vm,
                         onOpenConsent = { requestedName = Route.ONBOARDING.name },
                         onOpenDiagnostics = { requestedName = Route.DIAGNOSTICS.name },
+                        onOpenUpdates = { requestedName = Route.UPDATES.name },
                     )
                 }
 
-                Route.UPDATES,
-                -> Text(stringResource(R.string.placeholder_coming), Modifier.padding(16.dp))
+                Route.UPDATES -> {
+                    val updates = repositories.updates
+                    val vm: UpdateViewModel = viewModel { UpdateViewModel(updates?.coordinator) }
+                    UpdateRoute(vm, permissionSettings = { updates?.launcher?.permissionSettingsIntent() ?: Intent() })
+                }
             }
         }
     }

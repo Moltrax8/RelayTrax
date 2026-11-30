@@ -312,7 +312,6 @@
     <string name="settings_consent">Disclosure and consent</string>
     <string name="settings_diagnostics">Permissions and diagnostics</string>
     <string name="settings_updates">Updates</string>
-    <string name="settings_updates_unavailable">Not available in this version yet.</string>
     <string name="settings_privacy_title">Privacy and licenses</string>
     <string name="settings_privacy_body">Everything RelayTrax keeps stays on this device, encrypted, and is excluded from backups. Notices go only to the Telegram chats you approved. It uses open-source libraries including AndroidX, Kotlin, kotlinx.serialization and libphonenumber, under the Apache License 2.0.</string>
     <string name="settings_msg_saved">Saved.</string>
@@ -332,4 +331,24 @@
     <string name="monitoring_notification_blocked">Monitoring is blocked. Open the app for details.</string>
     <string name="monitoring_notification_stopping">Stopping monitoring</string>
     <string name="monitoring_notification_stop">Stop</string>
+    <string name="updates_title">Updates</string>
+    <string name="updates_intro">RelayTrax checks only its own stable releases on GitHub. Nothing downloads or installs until you choose, and Android always asks you to confirm.</string>
+    <string name="updates_unavailable">Updates are unavailable in this build.</string>
+    <string name="updates_check">Check for updates</string>
+    <string name="updates_checking">Checking…</string>
+    <string name="updates_up_to_date">RelayTrax is up to date.</string>
+    <string name="updates_blocked_package">This release is for a different app and was ignored.</string>
+    <string name="updates_blocked_older">The newest release is older than this version and was ignored.</string>
+    <string name="updates_blocked_sdk">The newest release needs a newer Android version than this phone has.</string>
+    <string name="updates_available">Version %1$s is available (%2$s).</string>
+    <string name="updates_download">Download and verify</string>
+    <string name="updates_cancel">Cancel</string>
+    <string name="updates_downloading">Downloading: %1$s of %2$s</string>
+    <string name="updates_ready">Version %1$s was downloaded and verified. It carries the expected signature.</string>
+    <string name="updates_install">Install</string>
+    <string name="updates_needs_permission">Android needs your permission to let RelayTrax open the installer.</string>
+    <string name="updates_open_settings">Open install permission</string>
+    <string name="updates_installer_opened">The installer was opened. Confirm there to finish; RelayTrax records the update once the new version is running.</string>
+    <string name="updates_install_cancelled">The installation was cancelled.</string>
+    <string name="updates_failed">Update stopped: %1$s</string>
 </resources>
