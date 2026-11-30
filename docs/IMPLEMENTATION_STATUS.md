@@ -2,16 +2,16 @@
 
 Spec version: 2.5
 Repository: https://github.com/Moltrax8/RelayTrax
-Current `main` HEAD: `0ca216c` (P00 docs follow-up)
+Current `main` HEAD: `848a4af` (P01-P04 squash merge, PR #2)
 Last updated: 2026-11-30
 
 | Phase | Software status | Hardware status | PR | Merge SHA | Evidence |
 |---|---|---|---|---|---|
 | P00 | SOFTWARE_VERIFIED | PASS | [#1](https://github.com/Moltrax8/RelayTrax/pull/1) | `d618cbb` | [P00](evidence/P00.md) |
-| P01 | BLOCKED | NOT_RUN | — | — | [P01](evidence/P01.md) |
-| P02 | SOFTWARE_VERIFIED | NOT_RUN | — | — | [P02](evidence/P02.md) |
-| P03 | SOFTWARE_VERIFIED | NOT_RUN | — | — | [P03](evidence/P03.md) |
-| P04 | SOFTWARE_VERIFIED | NOT_RUN | — | — | [P04](evidence/P04.md) |
+| P01 | BLOCKED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P01](evidence/P01.md) |
+| P02 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P02](evidence/P02.md) |
+| P03 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P03](evidence/P03.md) |
+| P04 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P04](evidence/P04.md) |
 | P05 | NOT_STARTED | NOT_RUN | — | — | — |
 | P06 | NOT_STARTED | NOT_RUN | — | — | — |
 | P07 | NOT_STARTED | NOT_RUN | — | — | — |
