@@ -18,7 +18,7 @@ Last updated: 2026-11-30
 | P08 | SOFTWARE_VERIFIED | NOT_RUN | [#6](https://github.com/Moltrax8/RelayTrax/pull/6) | `15c93b3` | [P08](evidence/P08.md) |
 | P09 | SOFTWARE_VERIFIED | NOT_RUN | [#7](https://github.com/Moltrax8/RelayTrax/pull/7) | `31185d2` | [P09](evidence/P09.md) |
 | P10 | SOFTWARE_VERIFIED | NOT_RUN | [#8](https://github.com/Moltrax8/RelayTrax/pull/8) | `5fa0d76` | [P10](evidence/P10.md) |
-| P11 | NOT_STARTED | NOT_RUN | — | — | — |
+| P11 | BLOCKED | BLOCKED | PR_P11 | MERGE_P11 | [P11](evidence/P11.md) |
 
 Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VERIFIED`. Hardware gates use `NOT_RUN`, `PASS`, `FAIL`, `BLOCKED`. A software pass never substitutes for a hardware gate.
 
@@ -28,6 +28,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VE
 - **P00 merged:** squash-merged as `d618cbb` on `main` via [PR #1](https://github.com/Moltrax8/RelayTrax/pull/1).
 - P00 restricted-permission go/no-go is **PASS** on the Redmi Note 9S: `RECEIVE_SMS`, `READ_CALL_LOG` and `READ_PHONE_STATE` were granted through the normal installer and standard runtime dialogs. No workaround was used. See [DEVICE_COMPATIBILITY.md](DEVICE_COMPATIBILITY.md).
 - **P01 is BLOCKED on the device.** The Redmi was connected for part of the session and the instrumented tests ran, which found and fixed three real bugs (see [evidence/P01.md](evidence/P01.md)). The final rerun was refused by MIUI's on-screen install confirmation (`INSTALL_FAILED_USER_RESTRICTED`) because nobody could tap it, so the fixes are not yet confirmed on the device.
+- **P11 is BLOCKED; no release was made.** `ReleaseGate` is implemented and tested, but 11 acceptance IDs need the phone or the owner's decisions. See [evidence/P11.md](evidence/P11.md) for the blocker list and next actions.
 - **P10 software gate passes locally** (553 JVM tests, script tests, lint 0 errors); **GitHub-hosted CI has never run** (Actions refuse to start: account billing). See [evidence/P10.md](evidence/P10.md).
 - **P09 software gate passes** (538 JVM tests, 7 script tests, lint 0 errors); **P09-06 (real update on the phone) is blocked** and production signing is not done. See [evidence/P09.md](evidence/P09.md).
 - **P08 software gate passes** (468 JVM tests, lint 0 errors); **P08-05 and P08-06 are blocked on the phone** and nothing has run on a device. See [evidence/P08.md](evidence/P08.md).

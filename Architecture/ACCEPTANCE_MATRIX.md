@@ -78,10 +78,10 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P10-05 | release workflow permission/signing checks | Software | [phase](phases/P10_HARDENING.md) | PASS (static) | [P10](../docs/evidence/P10.md) |
 | P10-06 | docs and evidence verified. All software gates pass; no unverified production claim. | Software | [phase](phases/P10_HARDENING.md) | PASS | [P10](../docs/evidence/P10.md) |
 | P10-07 | canonical architecture docs are not duplicated; all links resolve; no conflicting spec copy; every phase type/port resolves in the introduction order with no unresolved TBD. | Software | [phase](phases/P10_HARDENING.md) | PASS | [P10](../docs/evidence/P10.md) |
-| P11-01 | physical installation and permission verification | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
-| P11-02 | physical synthetic functional and lifecycle checks | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
-| P11-03 | actual 24h/72h tests | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
-| P11-04 | multi-device and multiple authorized private recipient tests | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
-| P11-05 | actual signed upgrade and release artifact checks | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
-| P11-06 | final evidence, GitHub authorization, visibility and stable public updater verification | Release | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
-| P11-07 | repository visibility/publication authorization recorded; no public release without it. | Release | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
+| P11-01 | physical installation and permission verification | Hardware | [phase](phases/P11_RELEASE.md) | BLOCKED | [P11](../docs/evidence/P11.md) |
+| P11-02 | physical synthetic functional and lifecycle checks | Hardware | [phase](phases/P11_RELEASE.md) | BLOCKED | [P11](../docs/evidence/P11.md) |
+| P11-03 | actual 24h/72h tests | Hardware | [phase](phases/P11_RELEASE.md) | BLOCKED | [P11](../docs/evidence/P11.md) |
+| P11-04 | multi-device and multiple authorized private recipient tests | Hardware | [phase](phases/P11_RELEASE.md) | BLOCKED | [P11](../docs/evidence/P11.md) |
+| P11-05 | actual signed upgrade and release artifact checks | Hardware | [phase](phases/P11_RELEASE.md) | BLOCKED | [P11](../docs/evidence/P11.md) |
+| P11-06 | final evidence, GitHub authorization, visibility and stable public updater verification | Release | [phase](phases/P11_RELEASE.md) | BLOCKED | [P11](../docs/evidence/P11.md) |
+| P11-07 | repository visibility/publication authorization recorded; no public release without it. | Release | [phase](phases/P11_RELEASE.md) | BLOCKED | [P11](../docs/evidence/P11.md) |
