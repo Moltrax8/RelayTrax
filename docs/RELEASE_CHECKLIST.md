@@ -5,6 +5,7 @@ password or token into a chat, issue or log.
 
 ## Before tagging
 
+- [ ] `python -I scripts/release-readiness.py` exits 0 (no blocked, not-run or qualified IDs).
 - [ ] Every software gate in [ACCEPTANCE_EVIDENCE.md](ACCEPTANCE_EVIDENCE.md) passes and CI is green on `main`.
 - [ ] Hardware gates have device evidence (or are listed as known gaps in the release notes).
 - [ ] The signing key exists outside the repository with an encrypted owner-controlled backup.

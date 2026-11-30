@@ -13,3 +13,4 @@ been verified on a physical phone beyond the P00 feasibility checks. See
 - P08 visible monitoring lifecycle and optional reboot startup.
 - P09 stable-only GitHub updater with build-time signer trust and release manifest tooling.
 - P10 diagnostics sanitizer, synthetic end-to-end scenarios, CI and release workflows, security docs, licence.
+- P11 release gate (`ReleaseGate`) and readiness report. The release itself is blocked; see docs/evidence/P11.md.
