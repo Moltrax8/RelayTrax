@@ -1,5 +1,6 @@
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,11 +8,18 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Local-only settings (gitignored `local.properties`), like the owner's other apps. Environment variables win.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+fun localSetting(name: String): String? =
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotEmpty() }
+        ?: localProps.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+
 // Update trust comes from the build, never from a download. See docs/UPDATE_FORMAT.md.
 val signerPattern = Regex("^[0-9a-f]{64}$")
 val releaseSigners: String = (
-    providers.gradleProperty("RELAY_RELEASE_CERT_SHA256")
-        .orElse(providers.environmentVariable("RELAY_RELEASE_CERT_SHA256")).orNull ?: ""
+    providers.gradleProperty("RELAY_RELEASE_CERT_SHA256").orNull ?: localSetting("RELAY_RELEASE_CERT_SHA256") ?: ""
     ).split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.joinToString(",")
 
 fun debugSigner(): String = try {
@@ -23,8 +31,8 @@ fun debugSigner(): String = try {
     ""
 }
 
-// Signing material is read from the environment only and is never written to a file or a log.
-fun signingEnv(name: String): String? = providers.environmentVariable(name).orNull?.takeIf { it.isNotEmpty() }
+// Signing material comes from the environment or the gitignored local.properties and is never logged.
+fun signingEnv(name: String): String? = localSetting(name)
 val keystorePath = signingEnv("RELAY_KEYSTORE_PATH")
 
 android {
