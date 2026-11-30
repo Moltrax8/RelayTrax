@@ -17,7 +17,7 @@ Last updated: 2026-11-30
 | P07 | SOFTWARE_VERIFIED | NOT_RUN | [#5](https://github.com/Moltrax8/RelayTrax/pull/5) | `91fe5e8` | [P07](evidence/P07.md) |
 | P08 | SOFTWARE_VERIFIED | NOT_RUN | [#6](https://github.com/Moltrax8/RelayTrax/pull/6) | `15c93b3` | [P08](evidence/P08.md) |
 | P09 | SOFTWARE_VERIFIED | NOT_RUN | [#7](https://github.com/Moltrax8/RelayTrax/pull/7) | `31185d2` | [P09](evidence/P09.md) |
-| P10 | SOFTWARE_VERIFIED | NOT_RUN | PR_P10 | MERGE_P10 | [P10](evidence/P10.md) |
+| P10 | SOFTWARE_VERIFIED | NOT_RUN | [#8](https://github.com/Moltrax8/RelayTrax/pull/8) | `5fa0d76` | [P10](evidence/P10.md) |
 | P11 | NOT_STARTED | NOT_RUN | — | — | — |
 
 Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VERIFIED`. Hardware gates use `NOT_RUN`, `PASS`, `FAIL`, `BLOCKED`. A software pass never substitutes for a hardware gate.
