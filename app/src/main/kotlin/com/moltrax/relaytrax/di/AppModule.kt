@@ -86,6 +86,7 @@ import com.moltrax.relaytrax.domain.ports.SecretVault
 import com.moltrax.relaytrax.domain.ports.SettingsStore
 import com.moltrax.relaytrax.domain.ports.SmsRuleStore
 import com.moltrax.relaytrax.domain.ports.UpdateHistoryStore
+import com.moltrax.relaytrax.update.UpdateFeature
 import com.moltrax.relaytrax.security.KeystoreFieldCipher
 import com.moltrax.relaytrax.security.KeystoreKeyMarker
 import com.moltrax.relaytrax.security.KeystoreKeyedHasher
@@ -269,6 +270,7 @@ class AppContainer(
                     _startup.value = StartupState.Ready(database = opened.value, repositories = repositories)
                     startDelivery(repositories.delivery)
                     startMonitoring(repositories.monitoring)
+                    reconcileUpdate(repositories.updates)
                 }
             }
         }
@@ -309,6 +311,17 @@ class AppContainer(
      * Startup reconciliation, then follow authority changes for the life of the process. Anything
      * missed while the process was dead is covered by the reconciliation, never by a resend.
      */
+    /** If an update was handed to the installer and the new version is now running, record it. */
+    private suspend fun reconcileUpdate(updates: UpdateFeature?) {
+        try {
+            updates?.coordinator?.reconcileInstalledVersion()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (ignored: Exception) {
+            // Bookkeeping only; it must never affect startup.
+        }
+    }
+
     private suspend fun startDelivery(services: DeliveryServices) {
         services.coordinator.reconcileToken()
         deliveryObserver?.cancel()
@@ -427,6 +440,7 @@ class AppContainer(
         )
         val smsRuleStore = RoomSmsRuleStore(database, fieldCipher, keyedHasher, clock)
         val monitoring = buildMonitoring(consentStore, recipientStore, smsRuleStore, delivery)
+        val updateHistory = RoomUpdateHistoryStore(database, ids)
         return Repositories(
             database = database,
             events = events,
@@ -437,8 +451,9 @@ class AppContainer(
             deliveries = deliveryRepository,
             delivery = delivery,
             history = RoomHistoryStore(database, fieldCipher, clock),
-            updateHistory = RoomUpdateHistoryStore(database, ids),
+            updateHistory = updateHistory,
             retention = RoomRetentionStore(database, clock),
+            updates = UpdateFeature.create(context, settingsStore, updateHistory, clock),
         )
     }
 }
@@ -456,6 +471,7 @@ data class Repositories(
     val history: HistoryStore,
     val updateHistory: UpdateHistoryStore,
     val retention: RetentionStore,
+    val updates: UpdateFeature?,
 )
 
 /** The pieces the background worker and the rest of the app use to move notices. */

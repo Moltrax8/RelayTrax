@@ -50,12 +50,13 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
-    fun `only the telegram module opens network connections and only two network permissions exist`() {
+    fun `only the telegram and update modules open network connections and only two network permissions exist`() {
         val offenders = listOf("../core", "src/main")
             .flatMap { root -> File(root).walkTopDown().filter { it.extension == "kt" }.toList() }
             .filter { it.invariantSeparatorsPath.contains("/src/main/") }
             .filterNot { it.invariantSeparatorsPath.contains("/build/") }
             .filterNot { it.invariantSeparatorsPath.contains("/core/telegram/") }
+            .filterNot { it.invariantSeparatorsPath.contains("/core/update/") }
             .filter { file ->
                 val text = file.readText()
                 text.contains("HttpURLConnection") || text.contains("okhttp") || text.contains("java.net.Socket")
@@ -66,6 +67,22 @@ class ArchitectureBoundaryTest {
         assertTrue(manifest.contains("android.permission.INTERNET"))
         assertTrue(manifest.contains("android.permission.ACCESS_NETWORK_STATE"))
         assertFalse(manifest.contains("android:usesCleartextTraffic=\"true\""))
+    }
+
+    @Test
+    fun `the update module stays narrow and installing needs only the user-confirmed permission`() {
+        assertOnlyDomainProjectDependency(File("../core/update/build.gradle.kts").readText(), ":core:update")
+
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
+        assertFalse(manifest.contains("android.permission.INSTALL_PACKAGES"))
+        assertFalse(manifest.contains("android.permission.DELETE_PACKAGES"))
+        assertFalse(manifest.contains("android.permission.MANAGE_EXTERNAL_STORAGE"))
+
+        val provider = File("src/main/res/xml/update_file_paths.xml").readText()
+        assertTrue(provider.contains("<files-path name=\"updates\" path=\"updates/\" />"))
+        assertFalse(provider.contains("root-path") || provider.contains("external"))
+        assertFalse(provider.contains("path=\".\"") || provider.contains("path=\"/\""))
     }
 
     private fun assertOnlyDomainProjectDependency(build: String, module: String) {

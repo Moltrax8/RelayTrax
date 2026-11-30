@@ -1,8 +1,26 @@
+import java.security.KeyStore
+import java.security.MessageDigest
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Update trust comes from the build, never from a download. See docs/UPDATE_FORMAT.md.
+val signerPattern = Regex("^[0-9a-f]{64}$")
+val releaseSigners: String = (
+    providers.gradleProperty("RELAY_RELEASE_CERT_SHA256")
+        .orElse(providers.environmentVariable("RELAY_RELEASE_CERT_SHA256")).orNull ?: ""
+    ).split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.joinToString(",")
+
+fun debugSigner(): String = try {
+    val keystore = File(System.getProperty("user.home"), ".android/debug.keystore")
+    val store = KeyStore.getInstance(keystore, "android".toCharArray())
+    val cert = store.getCertificate("androiddebugkey").encoded
+    MessageDigest.getInstance("SHA-256").digest(cert).joinToString("") { "%02x".format(it) }
+} catch (error: Exception) {
+    ""
 }
 
 android {
@@ -18,13 +36,22 @@ android {
         versionName = "0.1.0"
     }
 
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("String", "UPDATE_SIGNER_SHA256", "\"${debugSigner()}\"")
+            buildConfigField("boolean", "UPDATE_ALLOW_DEBUG_SIGNER", "true")
         }
         release {
             isMinifyEnabled = false
+            buildConfigField("String", "UPDATE_SIGNER_SHA256", "\"$releaseSigners\"")
+            buildConfigField("boolean", "UPDATE_ALLOW_DEBUG_SIGNER", "false")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -35,10 +62,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        compose = true
     }
 
     testOptions {
@@ -55,6 +78,18 @@ android {
     }
 }
 
+val verifyReleaseSigner by tasks.registering {
+    val signers = releaseSigners
+    doLast {
+        val entries = signers.split(',').filter { it.isNotEmpty() }
+        require(entries.size in 1..8 && entries.all { signerPattern.matches(it) }) {
+            "RELAY_RELEASE_CERT_SHA256 must be one to eight comma-separated lowercase SHA-256 values"
+        }
+    }
+}
+tasks.matching { it.name in setOf("assembleRelease", "bundleRelease", "packageRelease") }
+    .configureEach { dependsOn(verifyReleaseSigner) }
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
@@ -69,6 +104,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:telegram"))
     implementation(project(":core:delivery"))
+    implementation(project(":core:update"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

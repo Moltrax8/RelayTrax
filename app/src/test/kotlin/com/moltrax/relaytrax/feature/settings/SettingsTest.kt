@@ -3,7 +3,7 @@ package com.moltrax.relaytrax.feature.settings
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -191,9 +191,10 @@ class SettingsScreenTest {
         onAppLock: (Boolean, LockMethod?) -> Unit = { _, _ -> },
         onLockTimeout: (LockTimeout) -> Unit = {},
         onAutostart: (Boolean) -> Unit = {},
+        onOpenUpdates: () -> Unit = {},
     ) = compose.setContent {
         RelayTraxTheme {
-            SettingsContent(settings, message, onTheme, {}, {}, onRetention, onAutostart, onAppLock, onLockTimeout, {}, {})
+            SettingsContent(settings, message, onTheme, {}, {}, onRetention, onAutostart, onAppLock, onLockTimeout, {}, {}, onOpenUpdates)
         }
     }
 
@@ -212,10 +213,11 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun updatesAreDisabledWithAReasonAndTheRetentionNoteSaysDeletionIsLocal() {
-        show()
-        compose.onNodeWithText(text(R.string.settings_updates)).performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText(text(R.string.settings_updates_unavailable)).performScrollTo().assertIsDisplayed()
+    fun updatesOpenTheUpdateScreenAndTheRetentionNoteSaysDeletionIsLocal() {
+        var opened = 0
+        show(onOpenUpdates = { opened++ })
+        compose.onNodeWithText(text(R.string.settings_updates)).performScrollTo().assertIsEnabled().performClick()
+        assertEquals(1, opened)
         compose.onNodeWithText(text(R.string.settings_retention_note)).performScrollTo().assertIsDisplayed()
     }
 
