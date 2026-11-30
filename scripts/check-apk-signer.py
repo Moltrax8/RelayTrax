@@ -6,7 +6,8 @@ Standard library only. Exits non-zero unless every certificate is expected and a
 import re
 import sys
 
-DIGEST = re.compile(r"Signer #\d+ certificate SHA-256 digest:\s*([0-9a-fA-F]{64})")
+# apksigner prints "Signer #1 certificate ..." for v1 and "V2 Signer: certificate ..." (V3, V4 alike) for newer schemes.
+DIGEST = re.compile(r"(?:Signer #\d+|V\d+ Signer:?) certificate SHA-256 digest:\s*([0-9a-fA-F]{64})")
 HASH = re.compile(r"^[0-9a-f]{64}$")
 
 
