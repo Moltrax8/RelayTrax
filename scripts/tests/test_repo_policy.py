@@ -103,6 +103,35 @@ class WorkflowPolicyTest(unittest.TestCase):
             self.assertNotRegex(workflow(name).lower(), r"bot[_-]?token|telegram")
 
 
+try:
+    import yaml  # PyYAML is optional; without it the regex checks above still run
+except ImportError:
+    yaml = None
+
+
+@unittest.skipIf(yaml is None, "PyYAML is not installed")
+class WorkflowSyntaxTest(unittest.TestCase):
+    def load(self, name):
+        if yaml is None:
+            self.skipTest("PyYAML is not installed")
+        return yaml.safe_load(workflow(name))
+
+    def test_both_workflows_are_valid_yaml_with_the_intended_permissions(self):
+        ci, release = self.load("ci.yml"), self.load("release.yml")
+        self.assertEqual(ci["permissions"], {"contents": "read"})
+        self.assertEqual(release["permissions"], {"contents": "read"})
+        self.assertIsNone(ci["jobs"]["build"].get("permissions"))
+        self.assertEqual(release["jobs"]["release"]["permissions"], {"contents": "write"})
+        self.assertEqual(release["jobs"]["release"]["environment"], "release")
+
+    def test_every_step_runs_or_uses_exactly_one_thing_and_no_job_env_holds_a_secret(self):
+        for name in ("ci.yml", "release.yml"):
+            for job in self.load(name)["jobs"].values():
+                for step in job["steps"]:
+                    self.assertTrue(("uses" in step) != ("run" in step), step.get("name"))
+                self.assertFalse(any("secrets." in str(v) for v in job.get("env", {}).values()))
+
+
 class DocumentationPolicyTest(unittest.TestCase):
     def test_the_repository_documentation_passes_every_check(self):
         self.assertEqual(docs.check(ROOT), [])
