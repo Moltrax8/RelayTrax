@@ -23,6 +23,10 @@ fun debugSigner(): String = try {
     ""
 }
 
+// Signing material is read from the environment only and is never written to a file or a log.
+fun signingEnv(name: String): String? = providers.environmentVariable(name).orNull?.takeIf { it.isNotEmpty() }
+val keystorePath = signingEnv("RELAY_KEYSTORE_PATH")
+
 android {
     namespace = "com.moltrax.relaytrax"
     compileSdk = 37
@@ -41,6 +45,17 @@ android {
         compose = true
     }
 
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = signingEnv("RELAY_KEYSTORE_PASSWORD")
+                keyAlias = signingEnv("RELAY_KEY_ALIAS")
+                keyPassword = signingEnv("RELAY_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -50,6 +65,7 @@ android {
         }
         release {
             isMinifyEnabled = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             buildConfigField("String", "UPDATE_SIGNER_SHA256", "\"$releaseSigners\"")
             buildConfigField("boolean", "UPDATE_ALLOW_DEBUG_SIGNER", "false")
             proguardFiles(
@@ -80,7 +96,11 @@ android {
 
 val verifyReleaseSigner by tasks.registering {
     val signers = releaseSigners
+    val requireSigning = providers.environmentVariable("RELAY_REQUIRE_SIGNING").orNull == "true"
+    val signingPresent = listOf("RELAY_KEYSTORE_PATH", "RELAY_KEYSTORE_PASSWORD", "RELAY_KEY_ALIAS", "RELAY_KEY_PASSWORD")
+        .all { signingEnv(it) != null }
     doLast {
+        require(!requireSigning || signingPresent) { "Release signing material is missing; refusing to build" }
         val entries = signers.split(',').filter { it.isNotEmpty() }
         require(entries.size in 1..8 && entries.all { signerPattern.matches(it) }) {
             "RELAY_RELEASE_CERT_SHA256 must be one to eight comma-separated lowercase SHA-256 values"

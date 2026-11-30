@@ -1,0 +1,119 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+# Nothing is writable by default; only the release job below is given write access.
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: release # protected environment: required reviewers and the signing secrets live here
+    permissions:
+      contents: write
+    # No secrets at job level: each step below receives only the ones it needs.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Refuse to continue without signing material
+        env:
+          RELAY_KEYSTORE_BASE64: ${{ secrets.RELAY_KEYSTORE_BASE64 }}
+          RELAY_KEYSTORE_PASSWORD: ${{ secrets.RELAY_KEYSTORE_PASSWORD }}
+          RELAY_KEY_ALIAS: ${{ secrets.RELAY_KEY_ALIAS }}
+          RELAY_KEY_PASSWORD: ${{ secrets.RELAY_KEY_PASSWORD }}
+          RELAY_RELEASE_CERT_SHA256: ${{ secrets.RELAY_RELEASE_CERT_SHA256 }}
+        run: |
+          for name in RELAY_KEYSTORE_BASE64 RELAY_KEYSTORE_PASSWORD RELAY_KEY_ALIAS RELAY_KEY_PASSWORD RELAY_RELEASE_CERT_SHA256; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set in the release environment"; exit 1; fi
+          done
+          # Never echo the keystore; it is decoded into a file outside the workspace.
+          umask 077
+          echo "${RELAY_KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/release.keystore"
+          echo "RELAY_KEYSTORE_PATH=${RUNNER_TEMP}/release.keystore" >> "${GITHUB_ENV}"
+
+      - name: Read the version from the build and match it to the tag
+        id: version
+        run: |
+          code=$(sed -n 's/^ *versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -1)
+          name=$(sed -n 's/^ *versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          [ -n "$code" ] && [ -n "$name" ] || { echo "::error::version not found"; exit 1; }
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${name}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match versionName ${name}"; exit 1
+          fi
+          echo "code=$code" >> "${GITHUB_OUTPUT}"
+          echo "name=$name" >> "${GITHUB_OUTPUT}"
+
+      - name: Test, then build the signed release
+        env:
+          RELAY_REQUIRE_SIGNING: "true"
+          RELAY_RELEASE_CERT_SHA256: ${{ secrets.RELAY_RELEASE_CERT_SHA256 }}
+          RELAY_KEYSTORE_PASSWORD: ${{ secrets.RELAY_KEYSTORE_PASSWORD }}
+          RELAY_KEY_ALIAS: ${{ secrets.RELAY_KEY_ALIAS }}
+          RELAY_KEY_PASSWORD: ${{ secrets.RELAY_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon clean testDebugUnitTest :app:assembleRelease
+
+      - name: Verify the signer against RELAY_RELEASE_CERT_SHA256
+        env:
+          RELAY_RELEASE_CERT_SHA256: ${{ secrets.RELAY_RELEASE_CERT_SHA256 }}
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          apksigner=$(ls -d "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk" | python -I scripts/check-apk-signer.py "${RELAY_RELEASE_CERT_SHA256}"
+          mkdir -p dist
+          cp "$apk" "dist/relaytrax-${{ steps.version.outputs.name }}.apk"
+
+      - name: Generate and verify the manifest and checksums
+        run: |
+          printf '%s\n' "RelayTrax ${{ steps.version.outputs.name }}" > dist/notes.txt
+          python -I scripts/generate-release-manifest.py \
+            --apk "dist/relaytrax-${{ steps.version.outputs.name }}.apk" \
+            --version-code "${{ steps.version.outputs.code }}" --version-name "${{ steps.version.outputs.name }}" \
+            --changelog-file dist/notes.txt --out dist/relaytrax-release.json
+          python -I scripts/verify-release-artifact.py --manifest dist/relaytrax-release.json \
+            --apk "dist/relaytrax-${{ steps.version.outputs.name }}.apk" --min-sdk 29
+          (cd dist && sha256sum "relaytrax-${{ steps.version.outputs.name }}.apk" relaytrax-release.json > SHA256SUMS)
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.version.outputs.name }}" --verify-tag --title "RelayTrax ${{ steps.version.outputs.name }}" \
+            --notes-file dist/notes.txt \
+            "dist/relaytrax-${{ steps.version.outputs.name }}.apk" dist/relaytrax-release.json dist/SHA256SUMS
+
+      - name: Re-verify the exact published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELAY_RELEASE_CERT_SHA256: ${{ secrets.RELAY_RELEASE_CERT_SHA256 }}
+        run: |
+          mkdir published
+          gh release download "v${{ steps.version.outputs.name }}" --dir published
+          python -I scripts/verify-release-artifact.py --manifest published/relaytrax-release.json \
+            --apk "published/relaytrax-${{ steps.version.outputs.name }}.apk" --min-sdk 29
+          apksigner=$(ls -d "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "published/relaytrax-${{ steps.version.outputs.name }}.apk" \
+            | python -I scripts/check-apk-signer.py "${RELAY_RELEASE_CERT_SHA256}"
+
+      - name: Remove the decoded keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release.keystore"
