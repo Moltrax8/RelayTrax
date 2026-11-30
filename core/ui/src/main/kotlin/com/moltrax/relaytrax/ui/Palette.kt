@@ -1,0 +1,73 @@
+package com.moltrax.relaytrax.ui
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+
+/** Ink-blue dark palette with a single teal accent; surfaces step up in tone instead of using shadows. */
+internal val RelayDarkColors: ColorScheme = darkColorScheme(
+    primary = Color(0xFF4FD1C5),
+    onPrimary = Color(0xFF00201D),
+    primaryContainer = Color(0xFF0F3D3A),
+    onPrimaryContainer = Color(0xFFB5F3EC),
+    secondary = Color(0xFF8AB4F8),
+    onSecondary = Color(0xFF0A2347),
+    secondaryContainer = Color(0xFF1E3350),
+    onSecondaryContainer = Color(0xFFD3E3FD),
+    tertiary = Color(0xFFF2C14E),
+    onTertiary = Color(0xFF3A2A00),
+    tertiaryContainer = Color(0xFF3D3010),
+    onTertiaryContainer = Color(0xFFFFE9A8),
+    error = Color(0xFFFF8A80),
+    onError = Color(0xFF4A0A06),
+    errorContainer = Color(0xFF4A1A1A),
+    onErrorContainer = Color(0xFFFFD6D2),
+    background = Color(0xFF0A0E14),
+    onBackground = Color(0xFFE6EAF0),
+    surface = Color(0xFF0A0E14),
+    onSurface = Color(0xFFE6EAF0),
+    surfaceVariant = Color(0xFF1B222D),
+    onSurfaceVariant = Color(0xFF9AA5B4),
+    surfaceTint = Color(0xFF4FD1C5),
+    outline = Color(0xFF3A4452),
+    outlineVariant = Color(0xFF262E3A),
+    surfaceContainerLowest = Color(0xFF070A0F),
+    surfaceContainerLow = Color(0xFF10151C),
+    surfaceContainer = Color(0xFF151B24),
+    surfaceContainerHigh = Color(0xFF1B222D),
+    surfaceContainerHighest = Color(0xFF222A36),
+)
+
+internal val RelayLightColors: ColorScheme = lightColorScheme(
+    primary = Color(0xFF0B7A75),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFCFF3EF),
+    onPrimaryContainer = Color(0xFF00302D),
+    secondary = Color(0xFF2F5FA8),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFD9E6FA),
+    onSecondaryContainer = Color(0xFF0B2A57),
+    tertiary = Color(0xFF8A5A00),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFFFE7B0),
+    onTertiaryContainer = Color(0xFF3A2600),
+    error = Color(0xFFB3261E),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFDE0DD),
+    onErrorContainer = Color(0xFF410E0B),
+    background = Color(0xFFF6F8FA),
+    onBackground = Color(0xFF0E1620),
+    surface = Color(0xFFF6F8FA),
+    onSurface = Color(0xFF0E1620),
+    surfaceVariant = Color(0xFFEAEEF2),
+    onSurfaceVariant = Color(0xFF566273),
+    surfaceTint = Color(0xFF0B7A75),
+    outline = Color(0xFFB6BFCA),
+    outlineVariant = Color(0xFFDDE3EA),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF9FAFC),
+    surfaceContainer = Color(0xFFF1F4F7),
+    surfaceContainerHigh = Color(0xFFEAEEF2),
+    surfaceContainerHighest = Color(0xFFE3E8ED),
+)

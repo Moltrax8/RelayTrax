@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +27,6 @@ import com.moltrax.relaytrax.domain.LocalStats
 import com.moltrax.relaytrax.domain.MonitoringState
 import com.moltrax.relaytrax.domain.policy.Readiness
 import com.moltrax.relaytrax.domain.policy.ReadinessReason
-import com.moltrax.relaytrax.ui.StatusChip
 import com.moltrax.relaytrax.ui.StatusTone
 import kotlinx.coroutines.launch
 
@@ -96,7 +93,7 @@ fun DashboardContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
@@ -106,18 +103,8 @@ fun DashboardContent(
         )
 
         val (statusLabel, tone) = statusPresentation(state.status.state)
-        StatusChip(label = stringResource(statusLabel), tone = tone)
-        if (state.status.state == MonitoringState.INACTIVE || state.status.state == MonitoringState.BLOCKED) {
-            Text(stringResource(R.string.dashboard_inactive_body))
-        }
-
-        Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_start))
-        }
-        // Stop is deliberately unconditional: no lock, readiness or onboarding state disables it.
-        OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_stop))
-        }
+        val inactive = state.status.state == MonitoringState.INACTIVE || state.status.state == MonitoringState.BLOCKED
+        HeroCard(statusLabel, tone, inactive, onStart, onStop)
 
         messageResource(state.message)?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
 
@@ -154,28 +141,18 @@ fun DashboardContent(
             }
         }
 
-        OutlinedButton(onClick = onOpenConsent, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_open_consent))
-        }
-        StatsLine(stats)
-        OutlinedButton(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_open_history))
-        }
-        OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_open_settings))
-        }
-        OutlinedButton(onClick = onOpenCalls, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_open_calls))
-        }
-        OutlinedButton(onClick = onOpenRules, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_open_rules))
-        }
-        OutlinedButton(onClick = onOpenTelegram, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_open_telegram))
-        }
-        OutlinedButton(onClick = onOpenDiagnostics, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.action_open_diagnostics))
-        }
+        StatsCard(stats)
+        NavGroup(
+            listOf(
+                R.string.action_open_history to onOpenHistory,
+                R.string.action_open_telegram to onOpenTelegram,
+                R.string.action_open_rules to onOpenRules,
+                R.string.action_open_calls to onOpenCalls,
+                R.string.action_open_consent to onOpenConsent,
+                R.string.action_open_diagnostics to onOpenDiagnostics,
+                R.string.action_open_settings to onOpenSettings,
+            ),
+        )
     }
 }
 
@@ -209,19 +186,4 @@ private fun reasonResource(reason: ReadinessReason): Int = when (reason) {
     ReadinessReason.TOKEN_MISSING -> R.string.reason_token_missing
     ReadinessReason.NOTIFICATIONS_BLOCKED -> R.string.reason_notifications_blocked
     ReadinessReason.MONITORING_UNAVAILABLE -> R.string.reason_monitoring_unavailable
-}
-
-@Composable
-private fun StatsLine(stats: LocalStats) {
-    // Pending is never counted as sent; "needs review" is the ambiguous count on its own.
-    val waiting = stats.pending + stats.sending + stats.retrying
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.history_stats_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.history_stat_sent, stats.sent))
-            Text(stringResource(R.string.history_stat_waiting, waiting))
-            Text(stringResource(R.string.history_stat_review, stats.ambiguous))
-            Text(stringResource(R.string.history_stat_failed, stats.failed))
-        }
-    }
 }
