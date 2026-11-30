@@ -44,13 +44,13 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P05-05 | field minimization, `includedFields` unknown-versus-not-included and formatter overflow | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
 | P05-06 | no historic import or recording path | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
 | P05-07 | call feature is disabled when call-log permission is unavailable; no audio/recording permission or path. | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
-| P06-01 | transactional enqueue/idempotency/conflicting payload/full cap/empty recipient set | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
-| P06-02 | simultaneous claims and stale lease rejection | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
-| P06-03 | offline/reconnect, process death and expired claim | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
-| P06-04 | revoke/stop/token rotation, single cancel and race before dispatch | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
-| P06-05 | 429/transient/permanent/ambiguity, expiry, attempt budget, manual retry budget, duplicate-risk acknowledgement and explicit ambiguous resolution | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
-| P06-06 | independent recipient outcomes and no raw secret payload/log | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
-| P06-07 | multi-recipient fan-out is all-or-nothing per event and returns per-recipient results; queue cap enforced transactionally. | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
+| P06-01 | transactional enqueue/idempotency/conflicting payload/full cap/empty recipient set | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
+| P06-02 | simultaneous claims and stale lease rejection | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
+| P06-03 | offline/reconnect, process death and expired claim | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
+| P06-04 | revoke/stop/token rotation, single cancel and race before dispatch | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
+| P06-05 | 429/transient/permanent/ambiguity, expiry, attempt budget, manual retry budget, duplicate-risk acknowledgement and explicit ambiguous resolution | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
+| P06-06 | independent recipient outcomes and no raw secret payload/log | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
+| P06-07 | multi-recipient fan-out is all-or-nothing per event and returns per-recipient results; queue cap enforced transactionally. | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
 | P07-01 | stable pagination/filter/empty state | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
 | P07-02 | correct stats including ambiguity | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
 | P07-03 | clear history preserves pending and ambiguous work | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |

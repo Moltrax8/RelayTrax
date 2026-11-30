@@ -36,6 +36,14 @@ import com.moltrax.relaytrax.domain.ports.AppLockController
 import com.moltrax.relaytrax.domain.ports.MonitoringController
 import com.moltrax.relaytrax.domain.ports.PermissionProbe
 import com.moltrax.relaytrax.R
+import com.moltrax.relaytrax.data.repository.RoomAuditLog
+import com.moltrax.relaytrax.delivery.AppAuthorityProvider
+import com.moltrax.relaytrax.delivery.DeliveryCoordinator
+import com.moltrax.relaytrax.delivery.DeliveryRunner
+import com.moltrax.relaytrax.delivery.QueueScheduler
+import com.moltrax.relaytrax.delivery.RetryPolicy
+import com.moltrax.relaytrax.delivery.WorkManagerQueueScheduler
+import com.moltrax.relaytrax.domain.ports.JitterSource
 import com.moltrax.relaytrax.diagnostics.FeasibilityNotifications
 import com.moltrax.relaytrax.monitoring.UnavailableMonitoringController
 import com.moltrax.relaytrax.platform.AndroidPermissionProbe
@@ -193,10 +201,9 @@ class AppContainer(
             when (val opened = databaseFactory.open()) {
                 is Outcome.Failure -> _startup.value = StartupState.Failed(opened.failure)
                 is Outcome.Success -> {
-                    _startup.value = StartupState.Ready(
-                        database = opened.value,
-                        repositories = buildRepositories(opened.value),
-                    )
+                    val repositories = buildRepositories(opened.value)
+                    _startup.value = StartupState.Ready(database = opened.value, repositories = repositories)
+                    startDelivery(repositories.delivery)
                 }
             }
         }
@@ -229,22 +236,68 @@ class AppContainer(
         }
     }
 
+    private var deliveryObserver: kotlinx.coroutines.Job? = null
+
+    /**
+     * Startup reconciliation, then follow authority changes for the life of the process. Anything
+     * missed while the process was dead is covered by the reconciliation, never by a resend.
+     */
+    private suspend fun startDelivery(services: DeliveryServices) {
+        services.coordinator.reconcileToken()
+        deliveryObserver?.cancel()
+        deliveryObserver = services.coordinator.observe(authorityChanges, dataStoreScope)
+        services.nextDueAt()?.let { services.scheduler.scheduleAt(it) }
+    }
+
     private fun buildRepositories(database: RelayDatabase): Repositories {
         val events = RoomEventRepository(database, fieldCipher, clock)
+        val consentStore = RoomConsentStore(database, clock, authorityChanges)
+        val recipientStore = RoomRecipientStore(
+            database = database,
+            cipher = fieldCipher,
+            hasher = keyedHasher,
+            ids = ids,
+            clock = clock,
+            bus = authorityChanges,
+        )
+        val deliveryRepository = RoomDeliveryRepository(database, events, ids, clock)
+        val authorityProvider = AppAuthorityProvider(
+            consent = consentStore,
+            recipients = recipientStore,
+            tokens = tokenManager,
+            monitoring = monitoringController,
+            probe = permissionProbe,
+        )
+        val scheduler: QueueScheduler = WorkManagerQueueScheduler(context, clock)
+        val delivery = DeliveryServices(
+            coordinator = DeliveryCoordinator(
+                repository = deliveryRepository,
+                authority = authorityProvider,
+                tokens = tokenManager,
+                audit = RoomAuditLog(database, ids),
+                scheduler = scheduler,
+                clock = clock,
+            ),
+            runner = DeliveryRunner(
+                repository = deliveryRepository,
+                events = events,
+                authority = authorityProvider,
+                transport = notificationTransport,
+                retryPolicy = RetryPolicy(RandomJitterSource),
+                clock = clock,
+                ids = ids,
+            ),
+            scheduler = scheduler,
+            nextDueAt = { deliveryRepository.nextDueAt() },
+        )
         return Repositories(
             database = database,
             events = events,
-            consent = RoomConsentStore(database, clock, authorityChanges),
-            recipients = RoomRecipientStore(
-                database = database,
-                cipher = fieldCipher,
-                hasher = keyedHasher,
-                ids = ids,
-                clock = clock,
-                bus = authorityChanges,
-            ),
+            consent = consentStore,
+            recipients = recipientStore,
             smsRules = RoomSmsRuleStore(database, fieldCipher, keyedHasher, clock),
-            deliveries = RoomDeliveryRepository(database, events, ids, clock),
+            deliveries = deliveryRepository,
+            delivery = delivery,
             history = RoomHistoryStore(database, fieldCipher, clock),
             updateHistory = RoomUpdateHistoryStore(database, ids),
             retention = RoomRetentionStore(database, clock),
@@ -260,7 +313,23 @@ data class Repositories(
     val recipients: RecipientStore,
     val smsRules: SmsRuleStore,
     val deliveries: DeliveryRepository,
+    val delivery: DeliveryServices,
     val history: HistoryStore,
     val updateHistory: UpdateHistoryStore,
     val retention: RetentionStore,
 )
+
+/** The pieces the background worker and the rest of the app use to move notices. */
+class DeliveryServices(
+    val coordinator: DeliveryCoordinator,
+    val runner: DeliveryRunner,
+    val scheduler: QueueScheduler,
+    private val nextDueAt: suspend () -> java.time.Instant?,
+) {
+    suspend fun nextDueAt(): java.time.Instant? = nextDueAt.invoke()
+}
+
+/** Jitter for retry delays; not security-sensitive. */
+object RandomJitterSource : JitterSource {
+    override fun fraction(): Double = kotlin.random.Random.nextDouble()
+}

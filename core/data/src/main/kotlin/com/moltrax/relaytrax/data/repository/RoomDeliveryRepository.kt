@@ -221,6 +221,31 @@ class RoomDeliveryRepository(
 
     override suspend fun countOutstanding(): Int = database.deliveryDao().countOutstanding()
 
+    override suspend fun expireDue(now: Instant): Outcome<Int> = try {
+        Outcome.Success(database.withTransaction { database.deliveryDao().expireDue(now.toEpochMilli()) })
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (error: Exception) {
+        failure(FailureKind.STORAGE, "Expired deliveries could not be updated")
+    }
+
+    override suspend fun cancelStaleToken(current: TokenGeneration, now: Instant): Outcome<Int> = try {
+        val nowMillis = now.toEpochMilli()
+        Outcome.Success(
+            database.withTransaction {
+                database.deliveryDao().cancelPendingNotToken(current.value, nowMillis) +
+                    database.deliveryDao().ambiguousSendingNotToken(current.value, nowMillis)
+            },
+        )
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (error: Exception) {
+        failure(FailureKind.STORAGE, "Stale-token deliveries could not be cancelled")
+    }
+
+    override suspend fun nextDueAt(): Instant? =
+        database.deliveryDao().nextDueAt()?.let(Instant::ofEpochMilli)
+
     override suspend fun save(
         record: DeliveryRecord,
         expectedUpdatedAt: Instant,
