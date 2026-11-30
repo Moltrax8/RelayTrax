@@ -1,0 +1,87 @@
+# Acceptance evidence index
+
+Thin index only: each acceptance ID links to the phase evidence file that holds the results. The definitions are in
+[Architecture/ACCEPTANCE_MATRIX.md](../Architecture/ACCEPTANCE_MATRIX.md); the current status of each phase is in
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Results are never copied here.
+
+| ID | Evidence |
+|---|---|
+| P00-01 | [P00](evidence/P00.md) |
+| P00-02 | [P00](evidence/P00.md) |
+| P00-03 | [P00](evidence/P00.md) |
+| P00-04 | [P00](evidence/P00.md) |
+| P00-05 | [P00](evidence/P00.md) |
+| P01-01 | [P01](evidence/P01.md) |
+| P01-02 | [P01](evidence/P01.md) |
+| P01-03 | [P01](evidence/P01.md) |
+| P01-04 | [P01](evidence/P01.md) |
+| P01-05 | [P01](evidence/P01.md) |
+| P01-06 | [P01](evidence/P01.md) |
+| P02-01 | [P02](evidence/P02.md) |
+| P02-02 | [P02](evidence/P02.md) |
+| P02-03 | [P02](evidence/P02.md) |
+| P02-04 | [P02](evidence/P02.md) |
+| P02-05 | [P02](evidence/P02.md) |
+| P02-06 | [P02](evidence/P02.md) |
+| P03-01 | [P03](evidence/P03.md) |
+| P03-02 | [P03](evidence/P03.md) |
+| P03-03 | [P03](evidence/P03.md) |
+| P03-04 | [P03](evidence/P03.md) |
+| P03-05 | [P03](evidence/P03.md) |
+| P03-06 | [P03](evidence/P03.md) |
+| P03-07 | [P03](evidence/P03.md) |
+| P04-01 | [P04](evidence/P04.md) |
+| P04-02 | [P04](evidence/P04.md) |
+| P04-03 | [P04](evidence/P04.md) |
+| P04-04 | [P04](evidence/P04.md) |
+| P04-05 | [P04](evidence/P04.md) |
+| P04-06 | [P04](evidence/P04.md) |
+| P04-07 | [P04](evidence/P04.md) |
+| P05-01 | [P05](evidence/P05.md) |
+| P05-02 | [P05](evidence/P05.md) |
+| P05-03 | [P05](evidence/P05.md) |
+| P05-04 | [P05](evidence/P05.md) |
+| P05-05 | [P05](evidence/P05.md) |
+| P05-06 | [P05](evidence/P05.md) |
+| P05-07 | [P05](evidence/P05.md) |
+| P06-01 | [P06](evidence/P06.md) |
+| P06-02 | [P06](evidence/P06.md) |
+| P06-03 | [P06](evidence/P06.md) |
+| P06-04 | [P06](evidence/P06.md) |
+| P06-05 | [P06](evidence/P06.md) |
+| P06-06 | [P06](evidence/P06.md) |
+| P06-07 | [P06](evidence/P06.md) |
+| P07-01 | [P07](evidence/P07.md) |
+| P07-02 | [P07](evidence/P07.md) |
+| P07-03 | [P07](evidence/P07.md) |
+| P07-04 | [P07](evidence/P07.md) |
+| P07-05 | [P07](evidence/P07.md) |
+| P07-06 | [P07](evidence/P07.md) |
+| P08-01 | [P08](evidence/P08.md) |
+| P08-02 | [P08](evidence/P08.md) |
+| P08-03 | [P08](evidence/P08.md) |
+| P08-04 | [P08](evidence/P08.md) |
+| P08-05 | [P08](evidence/P08.md) |
+| P08-06 | [P08](evidence/P08.md) |
+| P08-07 | [P08](evidence/P08.md) |
+| P09-01 | [P09](evidence/P09.md) |
+| P09-02 | [P09](evidence/P09.md) |
+| P09-03 | [P09](evidence/P09.md) |
+| P09-04 | [P09](evidence/P09.md) |
+| P09-05 | [P09](evidence/P09.md) |
+| P09-06 | [P09](evidence/P09.md) |
+| P09-07 | [P09](evidence/P09.md) |
+| P10-01 | [P10](evidence/P10.md) |
+| P10-02 | [P10](evidence/P10.md) |
+| P10-03 | [P10](evidence/P10.md) |
+| P10-04 | [P10](evidence/P10.md) |
+| P10-05 | [P10](evidence/P10.md) |
+| P10-06 | [P10](evidence/P10.md) |
+| P10-07 | [P10](evidence/P10.md) |
+| P11-01 | [P11](evidence/P11.md) |
+| P11-02 | [P11](evidence/P11.md) |
+| P11-03 | [P11](evidence/P11.md) |
+| P11-04 | [P11](evidence/P11.md) |
+| P11-05 | [P11](evidence/P11.md) |
+| P11-06 | [P11](evidence/P11.md) |
+| P11-07 | [P11](evidence/P11.md) |

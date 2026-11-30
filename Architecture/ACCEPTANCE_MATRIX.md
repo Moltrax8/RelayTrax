@@ -71,13 +71,13 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P09-05 | install denial/cancel/valid handoff | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
 | P09-06 | actual compatible APK update with database preservation (instrumented/device). Software tests pass; actual install and production signing are separate release gates. | Hardware | [phase](phases/P09_UPDATER.md) | BLOCKED | [P09](../docs/evidence/P09.md) |
 | P09-07 | expected signer source and rotation policy documented; comma-separated signer set validated; release build fails without expected signer hash; verifier uses injected `SignerTrust`; no trust-on-first-use. | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
-| P10-01 | full clean CI | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
-| P10-02 | synthetic end-to-end and negative paths | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
-| P10-03 | threat-model review and regression tests | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
-| P10-04 | license/secret/backup checks | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
-| P10-05 | release workflow permission/signing checks | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
-| P10-06 | docs and evidence verified. All software gates pass; no unverified production claim. | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
-| P10-07 | canonical architecture docs are not duplicated; all links resolve; no conflicting spec copy; every phase type/port resolves in the introduction order with no unresolved TBD. | Software | [phase](phases/P10_HARDENING.md) | NOT_RUN | — |
+| P10-01 | full clean CI | Software | [phase](phases/P10_HARDENING.md) | PASS (local run only) | [P10](../docs/evidence/P10.md) |
+| P10-02 | synthetic end-to-end and negative paths | Software | [phase](phases/P10_HARDENING.md) | PASS | [P10](../docs/evidence/P10.md) |
+| P10-03 | threat-model review and regression tests | Software | [phase](phases/P10_HARDENING.md) | PASS | [P10](../docs/evidence/P10.md) |
+| P10-04 | license/secret/backup checks | Software | [phase](phases/P10_HARDENING.md) | PASS (local scanner) | [P10](../docs/evidence/P10.md) |
+| P10-05 | release workflow permission/signing checks | Software | [phase](phases/P10_HARDENING.md) | PASS (static) | [P10](../docs/evidence/P10.md) |
+| P10-06 | docs and evidence verified. All software gates pass; no unverified production claim. | Software | [phase](phases/P10_HARDENING.md) | PASS | [P10](../docs/evidence/P10.md) |
+| P10-07 | canonical architecture docs are not duplicated; all links resolve; no conflicting spec copy; every phase type/port resolves in the introduction order with no unresolved TBD. | Software | [phase](phases/P10_HARDENING.md) | PASS | [P10](../docs/evidence/P10.md) |
 | P11-01 | physical installation and permission verification | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
 | P11-02 | physical synthetic functional and lifecycle checks | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |
 | P11-03 | actual 24h/72h tests | Hardware | [phase](phases/P11_RELEASE.md) | NOT_RUN | — |

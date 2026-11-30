@@ -7,6 +7,7 @@ import com.moltrax.relaytrax.domain.Outcome
 import com.moltrax.relaytrax.domain.ReleaseCandidate
 import com.moltrax.relaytrax.domain.UpdateBlockReason
 import com.moltrax.relaytrax.domain.UpdateDecision
+import com.moltrax.relaytrax.domain.diagnostics.DiagnosticSanitizer
 import com.moltrax.relaytrax.domain.VerifiedApk
 import com.moltrax.relaytrax.update.UpdateCoordinator
 import kotlinx.coroutines.CancellationException
@@ -48,7 +49,7 @@ class UpdateViewModel(private val coordinator: UpdateCoordinator?) : ViewModel()
         _state.value = UpdateUi.Checking
         job = viewModelScope.launch {
             _state.value = when (val result = updater.check(force = true)) {
-                is Outcome.Failure -> UpdateUi.Failed(result.failure.safeMessage)
+                is Outcome.Failure -> UpdateUi.Failed(DiagnosticSanitizer.sanitize(result.failure).message)
                 is Outcome.Success -> when (val decision = result.value) {
                     UpdateDecision.UpToDate -> UpdateUi.UpToDate
                     is UpdateDecision.Blocked -> UpdateUi.Blocked(decision.reason)
@@ -68,7 +69,7 @@ class UpdateViewModel(private val coordinator: UpdateCoordinator?) : ViewModel()
                     _state.value = UpdateUi.Downloading(candidate, done, total)
                 }
                 _state.value = when (result) {
-                    is Outcome.Failure -> UpdateUi.Failed(result.failure.safeMessage)
+                    is Outcome.Failure -> UpdateUi.Failed(DiagnosticSanitizer.sanitize(result.failure).message)
                     is Outcome.Success -> UpdateUi.Ready(result.value)
                 }
             } catch (cancelled: CancellationException) {
@@ -87,7 +88,7 @@ class UpdateViewModel(private val coordinator: UpdateCoordinator?) : ViewModel()
         if (job?.isActive == true) return
         job = viewModelScope.launch {
             _state.value = when (val result = updater.install(apk)) {
-                is Outcome.Failure -> UpdateUi.Failed(result.failure.safeMessage)
+                is Outcome.Failure -> UpdateUi.Failed(DiagnosticSanitizer.sanitize(result.failure).message)
                 is Outcome.Success -> when (result.value) {
                     InstallHandoff.Launched -> UpdateUi.InstallerOpened
                     InstallHandoff.NeedsInstallPermission -> UpdateUi.NeedsInstallPermission(apk)
