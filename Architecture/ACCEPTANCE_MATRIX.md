@@ -69,7 +69,7 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P09-03 | corrupted/interrupted/cancelled download cleanup | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
 | P09-04 | wrong hash/package/version/signer set rejected and `minSdk` above the device API rejected | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
 | P09-05 | install denial/cancel/valid handoff | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
-| P09-06 | actual compatible APK update with database preservation (instrumented/device). Software tests pass; actual install and production signing are separate release gates. | Hardware | [phase](phases/P09_UPDATER.md) | BLOCKED | [P09](../docs/evidence/P09.md) |
+| P09-06 | actual compatible APK update with database preservation (instrumented/device). Software tests pass; actual install and production signing are separate release gates. | Hardware | [phase](phases/P09_UPDATER.md) | PARTIAL (adb update over install passed; data and in-app updater not checked) | [P09](../docs/evidence/P09.md) |
 | P09-07 | expected signer source and rotation policy documented; comma-separated signer set validated; release build fails without expected signer hash; verifier uses injected `SignerTrust`; no trust-on-first-use. | Software | [phase](phases/P09_UPDATER.md) | PASS | [P09](../docs/evidence/P09.md) |
 | P10-01 | full clean CI | Software | [phase](phases/P10_HARDENING.md) | PASS (local run only) | [P10](../docs/evidence/P10.md) |
 | P10-02 | synthetic end-to-end and negative paths | Software | [phase](phases/P10_HARDENING.md) | PASS | [P10](../docs/evidence/P10.md) |

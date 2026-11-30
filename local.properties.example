@@ -1,7 +1,7 @@
 
 # Release signing for RelayTrax (owner machine only; this file is gitignored in local.properties)
-RELAY_KEYSTORE_PATH=C:/Users/<you>/relaytrax-keys/relaytrax-release.jks
+RELAY_KEYSTORE_PATH=C:/Users/<you>/relaytrax-keys/relaytrax-release-2.jks
 RELAY_KEY_ALIAS=relaytrax
 RELAY_KEYSTORE_PASSWORD=your_keystore_password
 RELAY_KEY_PASSWORD=your_keystore_password
-RELAY_RELEASE_CERT_SHA256=a3233c4c241c99bb354942e45d96e67e88a218a2ed6f629b9c14e1764fa4167f
+RELAY_RELEASE_CERT_SHA256=51435eab4aab575fcdea105f1d2a8dfbef15103f684d370e7401d2e4a3b50ea9

@@ -7,7 +7,7 @@ Usage (PowerShell, repo root):  .\scripts\sign-release.ps1 [-Keystore <path>] [-
 param(
     [string]$Keystore = "$HOME\relaytrax-keys\relaytrax-release.jks",
     [string]$Alias = "relaytrax",
-    [string]$ExpectedSha256 = "a3233c4c241c99bb354942e45d96e67e88a218a2ed6f629b9c14e1764fa4167f"
+    [string]$ExpectedSha256 = "51435eab4aab575fcdea105f1d2a8dfbef15103f684d370e7401d2e4a3b50ea9"
 )
 $ErrorActionPreference = "Stop"
 if (-not (Test-Path $Keystore)) { throw "Keystore not found: $Keystore" }

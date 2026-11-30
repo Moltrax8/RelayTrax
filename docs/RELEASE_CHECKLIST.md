@@ -32,13 +32,13 @@ re-downloads the published asset to verify it again.
 
 ## Owner signing key (recorded 2026-11-30)
 
-The production keystore lives outside the repository (`%USERPROFILE%\relaytrax-keys\relaytrax-release.jks`, alias
+The production keystore lives outside the repository (`%USERPROFILE%\relaytrax-keys\relaytrax-release-2.jks`, alias
 `relaytrax`, RSA 4096, PKCS12). Only its public certificate fingerprint is recorded here:
 
 ```text
-RELAY_RELEASE_CERT_SHA256=a3233c4c241c99bb354942e45d96e67e88a218a2ed6f629b9c14e1764fa4167f
+RELAY_RELEASE_CERT_SHA256=51435eab4aab575fcdea105f1d2a8dfbef15103f684d370e7401d2e4a3b50ea9
 ```
 
 Build and verify a signed APK on the owner's machine with `.\scripts\sign-release.ps1` (hidden password prompt; the
-password is never stored). Releases are signed locally; there is no hosted CI. The keystore and its password must
+password is never stored). The first key (fingerprint `a3233c4c…a4167f`) was retired and destroyed on 2026-12-01 before any user installed 0.1.0, and replaced by this one. Releases are signed locally; there is no hosted CI. The keystore and its password must
 never enter the repository, logs or any chat.
