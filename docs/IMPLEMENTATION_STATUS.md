@@ -12,7 +12,7 @@ Last updated: 2026-11-30
 | P02 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P02](evidence/P02.md) |
 | P03 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P03](evidence/P03.md) |
 | P04 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P04](evidence/P04.md) |
-| P05 | SOFTWARE_VERIFIED | NOT_RUN | PR_P05 | MERGE_P05 | [P05](evidence/P05.md) |
+| P05 | SOFTWARE_VERIFIED | NOT_RUN | [#3](https://github.com/Moltrax8/RelayTrax/pull/3) | `9df7a30` | [P05](evidence/P05.md) |
 | P06 | NOT_STARTED | NOT_RUN | — | — | — |
 | P07 | NOT_STARTED | NOT_RUN | — | — | — |
 | P08 | NOT_STARTED | NOT_RUN | — | — | — |
