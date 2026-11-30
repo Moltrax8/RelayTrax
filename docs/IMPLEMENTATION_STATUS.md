@@ -12,7 +12,7 @@ Last updated: 2026-11-30
 | P02 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P02](evidence/P02.md) |
 | P03 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P03](evidence/P03.md) |
 | P04 | SOFTWARE_VERIFIED | NOT_RUN | [#2](https://github.com/Moltrax8/RelayTrax/pull/2) | `848a4af` | [P04](evidence/P04.md) |
-| P05 | NOT_STARTED | NOT_RUN | — | — | — |
+| P05 | SOFTWARE_VERIFIED | NOT_RUN | PR_P05 | MERGE_P05 | [P05](evidence/P05.md) |
 | P06 | NOT_STARTED | NOT_RUN | — | — | — |
 | P07 | NOT_STARTED | NOT_RUN | — | — | — |
 | P08 | NOT_STARTED | NOT_RUN | — | — | — |
@@ -28,6 +28,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VE
 - **P00 merged:** squash-merged as `d618cbb` on `main` via [PR #1](https://github.com/Moltrax8/RelayTrax/pull/1).
 - P00 restricted-permission go/no-go is **PASS** on the Redmi Note 9S: `RECEIVE_SMS`, `READ_CALL_LOG` and `READ_PHONE_STATE` were granted through the normal installer and standard runtime dialogs. No workaround was used. See [DEVICE_COMPATIBILITY.md](DEVICE_COMPATIBILITY.md).
 - **P01 is BLOCKED on the device.** The Redmi was connected for part of the session and the instrumented tests ran, which found and fixed three real bugs (see [evidence/P01.md](evidence/P01.md)). The final rerun was refused by MIUI's on-screen install confirmation (`INSTALL_FAILED_USER_RESTRICTED`) because nobody could tap it, so the fixes are not yet confirmed on the device.
+- **P05 software gate passes** (266 JVM tests, lint 0 errors). See [evidence/P05.md](evidence/P05.md).
 - **P04 software gate passes** (237 JVM tests, lint 0 errors). One P01 DataStore concurrency test failed once under load and is recorded as intermittent in [evidence/P04.md](evidence/P04.md). See also [evidence/P04.md](evidence/P04.md).
 - **P03 software gate passes** (scripted Telegram only; no live call, nothing on the phone). See [evidence/P03.md](evidence/P03.md).
 - **P02 software gate passes** (120 JVM tests, lint 0 errors); nothing from P02 has run on the phone. See [evidence/P02.md](evidence/P02.md).

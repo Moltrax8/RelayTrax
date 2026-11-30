@@ -49,6 +49,7 @@ fun DashboardRoute(
     modifier: Modifier = Modifier,
     onOpenTelegram: () -> Unit = {},
     onOpenRules: () -> Unit = {},
+    onOpenCalls: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -62,6 +63,7 @@ fun DashboardRoute(
         onOpenDiagnostics = onOpenDiagnostics,
         onOpenTelegram = onOpenTelegram,
         onOpenRules = onOpenRules,
+        onOpenCalls = onOpenCalls,
         modifier = modifier,
     )
 }
@@ -78,6 +80,7 @@ fun DashboardContent(
     modifier: Modifier = Modifier,
     onOpenTelegram: () -> Unit = {},
     onOpenRules: () -> Unit = {},
+    onOpenCalls: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -143,6 +146,9 @@ fun DashboardContent(
 
         OutlinedButton(onClick = onOpenConsent, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.action_open_consent))
+        }
+        OutlinedButton(onClick = onOpenCalls, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.action_open_calls))
         }
         OutlinedButton(onClick = onOpenRules, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.action_open_rules))

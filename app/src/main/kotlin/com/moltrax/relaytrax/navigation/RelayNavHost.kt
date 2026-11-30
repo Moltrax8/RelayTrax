@@ -28,6 +28,8 @@ import com.moltrax.relaytrax.domain.LockMethod
 import com.moltrax.relaytrax.domain.LockState
 import com.moltrax.relaytrax.domain.FailureKind
 import com.moltrax.relaytrax.domain.Outcome
+import com.moltrax.relaytrax.feature.calls.CallSettingsRoute
+import com.moltrax.relaytrax.feature.calls.CallSettingsViewModel
 import com.moltrax.relaytrax.feature.dashboard.AppReadinessInputProvider
 import com.moltrax.relaytrax.feature.dashboard.DashboardRoute
 import com.moltrax.relaytrax.feature.dashboard.DashboardViewModel
@@ -134,6 +136,7 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
                         onOpenDiagnostics = { requestedName = Route.DIAGNOSTICS.name },
                         onOpenTelegram = { requestedName = Route.DESTINATIONS.name },
                         onOpenRules = { requestedName = Route.SMS_RULES.name },
+                        onOpenCalls = { requestedName = Route.CALL_SETTINGS.name },
                     )
                 }
 
@@ -178,7 +181,14 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
                     RulesRoute(vm)
                 }
 
-                Route.HISTORY, Route.SETTINGS, Route.CALL_SETTINGS, Route.UPDATES,
+                Route.CALL_SETTINGS -> {
+                    val vm: CallSettingsViewModel = viewModel {
+                        CallSettingsViewModel(container.settingsStore, container.permissionProbe)
+                    }
+                    CallSettingsRoute(vm, onOpenPermissions = { requestedName = Route.DIAGNOSTICS.name })
+                }
+
+                Route.HISTORY, Route.SETTINGS, Route.UPDATES,
                 -> Text(stringResource(R.string.placeholder_coming), Modifier.padding(16.dp))
             }
         }
