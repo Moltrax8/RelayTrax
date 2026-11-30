@@ -158,7 +158,7 @@ class DataStoreSettingsStoreTest {
             }
         }
         val results = updates.awaitAll()
-        assertTrue(results.all { it is Outcome.Success })
+        assertTrue("failed updates: ${results.filterIsInstance<Outcome.Failure>().map { it.failure }}", results.all { it is Outcome.Success })
 
         val final = store.get()
         assertEquals(CallKind.entries.toSet(), final.callCategories)

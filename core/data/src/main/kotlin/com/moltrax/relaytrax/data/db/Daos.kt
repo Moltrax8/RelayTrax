@@ -191,6 +191,29 @@ interface DeliveryDao {
 
     @Query(
         "UPDATE deliveries SET state = 'CANCELLED', ambiguity = NULL, lease_id = NULL, " +
+            "lease_until = NULL, updated_at = :now " +
+            "WHERE state IN ('PENDING','RETRYING') AND token_generation != :tokenGeneration",
+    )
+    suspend fun cancelPendingNotToken(tokenGeneration: Long, now: Long): Int
+
+    @Query(
+        "UPDATE deliveries SET state = 'AMBIGUOUS', ambiguity = 'UNKNOWN_ACK', " +
+            "lease_id = NULL, lease_until = NULL, updated_at = :now " +
+            "WHERE state = 'SENDING' AND token_generation != :tokenGeneration",
+    )
+    suspend fun ambiguousSendingNotToken(tokenGeneration: Long, now: Long): Int
+
+    @Query(
+        "UPDATE deliveries SET state = 'EXPIRED', updated_at = :now " +
+            "WHERE state IN ('PENDING','RETRYING') AND expires_at <= :now",
+    )
+    suspend fun expireDue(now: Long): Int
+
+    @Query("SELECT MIN(due_at) FROM deliveries WHERE state IN ('PENDING','RETRYING')")
+    suspend fun nextDueAt(): Long?
+
+    @Query(
+        "UPDATE deliveries SET state = 'CANCELLED', ambiguity = NULL, lease_id = NULL, " +
             "lease_until = NULL, updated_at = :now WHERE state IN ('PENDING','RETRYING')",
     )
     suspend fun cancelAllPending(now: Long): Int

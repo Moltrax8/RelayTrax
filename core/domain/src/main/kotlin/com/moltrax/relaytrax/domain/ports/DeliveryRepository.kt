@@ -39,6 +39,18 @@ interface DeliveryRepository {
 
     suspend fun countOutstanding(): Int
 
+    /** Marks due-but-expired `PENDING`/`RETRYING` rows `EXPIRED`; never touches a row being sent. */
+    suspend fun expireDue(now: Instant): Outcome<Int>
+
+    /**
+     * Startup/rotation reconciliation: cancels every pending row whose token generation differs
+     * from [current], and turns a `SENDING` one into `AMBIGUOUS`. Nothing is re-sent with a new token.
+     */
+    suspend fun cancelStaleToken(current: com.moltrax.relaytrax.domain.TokenGeneration, now: Instant): Outcome<Int>
+
+    /** Earliest time a `PENDING`/`RETRYING` row becomes due, or null when none waits. */
+    suspend fun nextDueAt(): Instant?
+
     suspend fun save(record: DeliveryRecord, expectedUpdatedAt: Instant): Outcome<Unit>
 
     suspend fun complete(id: DeliveryId, leaseId: String, outcome: SendOutcome): Outcome<Unit>

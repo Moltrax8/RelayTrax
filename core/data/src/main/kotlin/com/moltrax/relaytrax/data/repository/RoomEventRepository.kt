@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.moltrax.relaytrax.data.db.EventEntity
 import com.moltrax.relaytrax.data.db.NoticePayloadCodec
 import com.moltrax.relaytrax.data.db.RelayDatabase
+import com.moltrax.relaytrax.domain.EventId
 import com.moltrax.relaytrax.domain.FailureKind
 import com.moltrax.relaytrax.domain.FieldAad
 import com.moltrax.relaytrax.domain.InsertResult
@@ -73,6 +74,23 @@ class RoomEventRepository(
         } catch (error: Exception) {
             failure(FailureKind.STORAGE, "Event could not be stored")
         }
+    }
+
+    override suspend fun get(id: EventId): Outcome<SafeNotice> {
+        val entity = database.eventDao().findById(id.value)
+            ?: return failure(FailureKind.NOT_FOUND, "Event not found")
+        val plaintext = when (
+            val result = cipher.decrypt(
+                entity.payloadCiphertext,
+                FieldAad(PAYLOAD_ALIAS, TABLE, entity.id),
+            )
+        ) {
+            is Outcome.Failure -> return result
+            is Outcome.Success -> result.value
+        }
+        val notice = NoticePayloadCodec.decode(plaintext)
+            ?: return failure(FailureKind.SECRET_CORRUPTED, "Event could not be read")
+        return Outcome.Success(notice)
     }
 
     private companion object {
