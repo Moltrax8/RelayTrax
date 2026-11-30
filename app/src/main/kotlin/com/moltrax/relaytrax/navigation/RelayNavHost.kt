@@ -76,7 +76,11 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.onBackground() }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { lock.onForeground() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        lock.onForeground()
+        // Health is re-derived on every return to the app, never assumed from before.
+        scope.launch { container.onAppResumed() }
+    }
 
     BackHandler(enabled = shown != Route.DASHBOARD && shown != Route.LOCK) {
         requestedName = when {

@@ -38,6 +38,8 @@ data class Settings(
     val botId: Long?,
     val botUsername: String?,
     val lastUpdateCheckAt: Instant?,
+    /** When monitoring was last turned on; the activation boundary survives a process restart. */
+    val monitoringStartedAt: Instant? = null,
 ) {
     init {
         Validation.requireBounded(deviceLabel, 1, Limits.DEVICE_LABEL_MAX, "device label")

@@ -143,6 +143,7 @@ class DataStoreSettingsStore(
                 botId = this[Keys.BOT_ID],
                 botUsername = this[Keys.BOT_USERNAME],
                 lastUpdateCheckAt = this[Keys.LAST_UPDATE_CHECK_AT]?.let(Instant::ofEpochMilli),
+                monitoringStartedAt = this[Keys.MONITORING_STARTED_AT]?.let(Instant::ofEpochMilli),
             )
         }.getOrElse { defaults }
     }
@@ -183,6 +184,9 @@ class DataStoreSettingsStore(
         settings.lastUpdateCheckAt
             ?.let { this[Keys.LAST_UPDATE_CHECK_AT] = it.toEpochMilli() }
             ?: remove(Keys.LAST_UPDATE_CHECK_AT)
+        settings.monitoringStartedAt
+            ?.let { this[Keys.MONITORING_STARTED_AT] = it.toEpochMilli() }
+            ?: remove(Keys.MONITORING_STARTED_AT)
     }
 
     private class AbortUpdate(val failure: Failure) : RuntimeException()
@@ -208,5 +212,6 @@ class DataStoreSettingsStore(
         val BOT_ID = longPreferencesKey("bot_id")
         val BOT_USERNAME = stringPreferencesKey("bot_username")
         val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
+        val MONITORING_STARTED_AT = longPreferencesKey("monitoring_started_at")
     }
 }

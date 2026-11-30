@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+
+        <!-- Only the system may send SMS_RECEIVED; the receiver reads sender, time and subscription. -->
+        <receiver
+            android:name="com.moltrax.relaytrax.platform.android.SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name="com.moltrax.relaytrax.platform.android.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name="com.moltrax.relaytrax.platform.android.MonitoringStopReceiver"
+            android:exported="false" />
+
+        <service
+            android:name="com.moltrax.relaytrax.platform.android.MonitoringService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+    </application>
+</manifest>
