@@ -29,3 +29,16 @@ re-downloads the published asset to verify it again.
 - [ ] Install the published APK over the previous one on the phone; confirm data survives (P09-06).
 - [ ] Confirm the in-app update check offers it only after the repository is public.
 - [ ] Record the evidence in `docs/evidence/` and `docs/IMPLEMENTATION_STATUS.md`.
+
+## Owner signing key (recorded 2026-11-30)
+
+The production keystore lives outside the repository (`%USERPROFILE%\relaytrax-keys\relaytrax-release.jks`, alias
+`relaytrax`, RSA 4096, PKCS12). Only its public certificate fingerprint is recorded here:
+
+```text
+RELAY_RELEASE_CERT_SHA256=a3233c4c241c99bb354942e45d96e67e88a218a2ed6f629b9c14e1764fa4167f
+```
+
+Build and verify a signed APK on the owner's machine with `.\scripts\sign-release.ps1` (hidden password prompt; the
+password is never stored). Releases are signed locally; there is no hosted CI. The keystore and its password must
+never enter the repository, logs or any chat.
