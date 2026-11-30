@@ -20,6 +20,7 @@ import com.moltrax.relaytrax.domain.ports.SettingsStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.withLock
 
 /** In-memory [SettingsStore] with the same atomic, validated update contract. */
 class InMemorySettingsStore(
@@ -31,7 +32,13 @@ class InMemorySettingsStore(
 
     override suspend fun get(): Settings = state.value
 
-    override suspend fun update(transform: (Settings) -> Outcome<Settings>): Outcome<Settings> {
+    private val lock = kotlinx.coroutines.sync.Mutex()
+
+    /** Serialized like the real store, whose `edit` is atomic. */
+    override suspend fun update(transform: (Settings) -> Outcome<Settings>): Outcome<Settings> =
+        lock.withLock { updateLocked(transform) }
+
+    private fun updateLocked(transform: (Settings) -> Outcome<Settings>): Outcome<Settings> {
         val current = state.value
         val result = try {
             transform(current)

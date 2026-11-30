@@ -194,4 +194,29 @@
     <string name="rules_error_missing">That rule no longer exists.</string>
     <string name="rules_error_save">The rule could not be saved.</string>
     <string name="action_open_rules">SMS rules</string>
+
+    <!-- P05: call settings -->
+    <string name="calls_title">Call summaries</string>
+    <string name="calls_intro">A call summary says that a call happened and, if you choose, a few details. Nothing is recorded and old calls are never read: only calls that end after you turn this on are considered.</string>
+    <string name="calls_unavailable">Call summaries need the call log and phone state permissions. Until both are granted, nothing can be turned on.</string>
+    <string name="calls_open_permissions">Review permissions</string>
+    <string name="calls_categories">Which calls</string>
+    <string name="calls_categories_note">Nothing is selected until you choose.</string>
+    <string name="calls_kind_incoming">Incoming calls</string>
+    <string name="calls_kind_outgoing">Outgoing calls</string>
+    <string name="calls_kind_missed">Missed calls</string>
+    <string name="calls_kind_rejected">Rejected calls</string>
+    <string name="calls_kind_blocked">Blocked calls</string>
+    <string name="calls_fields">What a summary may show</string>
+    <string name="calls_field_category">Type of call (always shown)</string>
+    <string name="calls_field_duration">Duration</string>
+    <string name="calls_field_contact">Contact name (needs the contacts permission)</string>
+    <string name="calls_field_number">Phone number</string>
+    <string name="calls_field_sim">SIM</string>
+    <string name="calls_unsupported_note">Voicemail and calls answered on another device are not supported and never produce a summary.</string>
+    <string name="calls_preview_title">Preview (fictional call)</string>
+    <string name="calls_msg_unavailable">Grant the call log and phone state permissions first.</string>
+    <string name="calls_msg_saved">Saved.</string>
+    <string name="calls_msg_failed">That could not be saved.</string>
+    <string name="action_open_calls">Call summaries</string>
 </resources>

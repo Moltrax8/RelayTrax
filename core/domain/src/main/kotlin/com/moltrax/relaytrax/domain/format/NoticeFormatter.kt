@@ -36,17 +36,18 @@ object NoticeFormatter {
             is CallFields -> {
                 lines += "RelayTrax - ${callTitle(fields.kind)}"
                 lines += "Device: ${notice.deviceLabel}"
-                if (CallField.DURATION in fields.includedFields && fields.durationSeconds != null) {
-                    lines += "Duration: ${duration(fields.durationSeconds)}"
+                // An approved field with no value is shown as unknown; an unapproved one is not shown.
+                if (CallField.DURATION in fields.includedFields) {
+                    lines += "Duration: ${fields.durationSeconds?.let(::duration) ?: "unknown"}"
                 }
-                if (CallField.CONTACT in fields.includedFields && fields.contactLabel != null) {
-                    lines += "Contact: ${fields.contactLabel}"
+                if (CallField.CONTACT in fields.includedFields) {
+                    lines += "Contact: ${fields.contactLabel ?: "unknown"}"
                 }
-                if (CallField.NUMBER in fields.includedFields && fields.number != null) {
-                    lines += "Number: ${fields.number}"
+                if (CallField.NUMBER in fields.includedFields) {
+                    lines += "Number: ${fields.number ?: "unknown"}"
                 }
-                if (CallField.SIM in fields.includedFields && fields.simLabel != null) {
-                    lines += "SIM: ${fields.simLabel}"
+                if (CallField.SIM in fields.includedFields) {
+                    lines += "SIM: ${fields.simLabel ?: "unknown"}"
                 }
             }
         }

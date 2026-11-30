@@ -37,13 +37,13 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P04-05 | duplicate rule/race and limits | Software | [phase](phases/P04_SMS_POLICY.md) | PASS | [P04](../docs/evidence/P04.md) |
 | P04-06 | no body/OTP field in data model, serialized notice, preview or logs | Software | [phase](phases/P04_SMS_POLICY.md) | PASS | [P04](../docs/evidence/P04.md) |
 | P04-07 | region-derived numeric normalization, short-code/phone ambiguity, multipart fixture, deterministic `EventIdentity` deduplication; no short-suffix match. | Software | [phase](phases/P04_SMS_POLICY.md) | PASS | [P04](../docs/evidence/P04.md) |
-| P05-01 | every synthetic category and unsupported/unknown mapping; no invented `UNKNOWN` kind | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
-| P05-02 | missing duration/contact/SIM distinct from zero | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
-| P05-03 | permission denied and optional contacts unavailable | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
-| P05-04 | activation boundary, future-event skew, null and empty-log watermark, stale policy version and consent revocation | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
-| P05-05 | field minimization, `includedFields` unknown-versus-not-included and formatter overflow | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
-| P05-06 | no historic import or recording path | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
-| P05-07 | call feature is disabled when call-log permission is unavailable; no audio/recording permission or path. | Software | [phase](phases/P05_CALL_POLICY.md) | NOT_RUN | — |
+| P05-01 | every synthetic category and unsupported/unknown mapping; no invented `UNKNOWN` kind | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
+| P05-02 | missing duration/contact/SIM distinct from zero | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
+| P05-03 | permission denied and optional contacts unavailable | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
+| P05-04 | activation boundary, future-event skew, null and empty-log watermark, stale policy version and consent revocation | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
+| P05-05 | field minimization, `includedFields` unknown-versus-not-included and formatter overflow | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
+| P05-06 | no historic import or recording path | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
+| P05-07 | call feature is disabled when call-log permission is unavailable; no audio/recording permission or path. | Software | [phase](phases/P05_CALL_POLICY.md) | PASS | [P05](../docs/evidence/P05.md) |
 | P06-01 | transactional enqueue/idempotency/conflicting payload/full cap/empty recipient set | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
 | P06-02 | simultaneous claims and stale lease rejection | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |
 | P06-03 | offline/reconnect, process death and expired claim | Software | [phase](phases/P06_DELIVERY.md) | NOT_RUN | — |

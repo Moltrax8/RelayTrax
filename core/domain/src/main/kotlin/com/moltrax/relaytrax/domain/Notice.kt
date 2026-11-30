@@ -65,7 +65,7 @@ interface NoticeSession {
     fun close()
 }
 
-/** P05 adds the `Call` variant in this same package and module. */
 sealed interface PlatformNoticeEvent {
     data class Sms(val input: SmsNoticeInput) : PlatformNoticeEvent
+    data class Call(val input: CallSummaryInput) : PlatformNoticeEvent
 }
