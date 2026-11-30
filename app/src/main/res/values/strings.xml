@@ -322,4 +322,14 @@
     <string name="settings_msg_failed">That could not be saved.</string>
     <string name="action_open_history">History</string>
     <string name="action_open_settings">Settings</string>
+
+    <!-- P08: monitoring lifecycle -->
+    <string name="monitoring_channel_name">Monitoring status</string>
+    <string name="monitoring_notification_title">RelayTrax</string>
+    <string name="monitoring_notification_starting">Starting monitoring</string>
+    <string name="monitoring_notification_active">Monitoring is on</string>
+    <string name="monitoring_notification_degraded">Monitoring is partly working. Open the app for details.</string>
+    <string name="monitoring_notification_blocked">Monitoring is blocked. Open the app for details.</string>
+    <string name="monitoring_notification_stopping">Stopping monitoring</string>
+    <string name="monitoring_notification_stop">Stop</string>
 </resources>

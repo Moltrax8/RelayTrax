@@ -48,7 +48,27 @@ import com.moltrax.relaytrax.delivery.RetryPolicy
 import com.moltrax.relaytrax.delivery.WorkManagerQueueScheduler
 import com.moltrax.relaytrax.domain.ports.JitterSource
 import com.moltrax.relaytrax.diagnostics.FeasibilityNotifications
-import com.moltrax.relaytrax.monitoring.UnavailableMonitoringController
+import com.moltrax.relaytrax.data.repository.DataStoreCallLogWatermarkStore
+import com.moltrax.relaytrax.domain.EventIdentity
+import com.moltrax.relaytrax.feature.dashboard.AppReadinessInputProvider
+import com.moltrax.relaytrax.feature.dashboard.ReadinessInputProvider
+import com.moltrax.relaytrax.lifecycle.AppMonitoringInputs
+import com.moltrax.relaytrax.lifecycle.DiagnosticsLog
+import com.moltrax.relaytrax.lifecycle.LateMonitoringController
+import com.moltrax.relaytrax.lifecycle.MonitoringComposition
+import com.moltrax.relaytrax.lifecycle.MonitoringServices
+import com.moltrax.relaytrax.lifecycle.WorkManagerReconciliationScheduler
+import com.moltrax.relaytrax.platform.android.AndroidCallLogChangeSource
+import com.moltrax.relaytrax.platform.android.AndroidCallLogReader
+import com.moltrax.relaytrax.platform.android.AndroidNotificationController
+import com.moltrax.relaytrax.platform.android.AndroidServiceLauncher
+import com.moltrax.relaytrax.platform.android.AndroidSimInfoProvider
+import com.moltrax.relaytrax.platform.android.NotificationTexts
+import com.moltrax.relaytrax.platform.monitoring.AndroidMonitoringController
+import com.moltrax.relaytrax.platform.source.AndroidPlatformNoticeSource
+import com.moltrax.relaytrax.platform.source.CallEventFactory
+import com.moltrax.relaytrax.platform.source.DeviceIdentity
+import com.moltrax.relaytrax.platform.source.PlatformNoticeHub
 import com.moltrax.relaytrax.platform.AndroidPermissionProbe
 import com.moltrax.relaytrax.security.AndroidAppLockController
 import com.moltrax.relaytrax.security.BiometricCredentialVerifier
@@ -172,7 +192,48 @@ class AppContainer(
         clock = clock,
         notificationChannelId = FeasibilityNotifications.CHANNEL_ID,
     )
-    val monitoringController: MonitoringController = UnavailableMonitoringController(authorityChanges)
+    /** Forwards to the real controller once local data is open; until then nothing can start but stop works. */
+    val monitoringController: LateMonitoringController =
+        LateMonitoringController(onStopBeforeReady = { authorityChanges.emit(AuthorityChange.MonitoringStopped) })
+
+    val noticeHub = PlatformNoticeHub()
+
+    val notificationController = AndroidNotificationController(
+        context,
+        NotificationTexts(
+            channelName = context.getString(R.string.monitoring_channel_name),
+            title = context.getString(R.string.monitoring_notification_title),
+            starting = context.getString(R.string.monitoring_notification_starting),
+            active = context.getString(R.string.monitoring_notification_active),
+            degraded = context.getString(R.string.monitoring_notification_degraded),
+            blocked = context.getString(R.string.monitoring_notification_blocked),
+            stopping = context.getString(R.string.monitoring_notification_stopping),
+            stopLabel = context.getString(R.string.monitoring_notification_stop),
+        ),
+    )
+    private val serviceLauncher = AndroidServiceLauncher(context)
+
+    /** The monitoring pieces, or null while local data is not open. */
+    fun monitoringServices(): MonitoringServices? =
+        (startup.value as? StartupState.Ready)?.repositories?.monitoring
+
+    /** Facts for readiness decisions that need the open database; used by the boot path. */
+    fun readinessInputs(): ReadinessInputProvider {
+        val ready = startup.value as? StartupState.Ready ?: error("Local data is not open")
+        return AppReadinessInputProvider(
+            settings = settingsStore,
+            consent = ready.repositories.consent,
+            recipients = ready.repositories.recipients,
+            probe = permissionProbe,
+            hasToken = { ((tokenManager.currentGeneration() as? Outcome.Success)?.value?.value ?: 0L) >= 1 },
+        )
+    }
+
+    /** Called when the app comes to the foreground: health is re-derived, never assumed. */
+    suspend fun onAppResumed() {
+        monitoringServices()?.controller?.reevaluate()
+    }
+
 
     /** Attached to the foreground activity so the OS prompt has a host. */
     val lockVerifier = BiometricCredentialVerifier(
@@ -207,6 +268,7 @@ class AppContainer(
                     val repositories = buildRepositories(opened.value)
                     _startup.value = StartupState.Ready(database = opened.value, repositories = repositories)
                     startDelivery(repositories.delivery)
+                    startMonitoring(repositories.monitoring)
                 }
             }
         }
@@ -255,6 +317,72 @@ class AppContainer(
         retentionScheduler.schedule()
     }
 
+    /** Re-derives monitoring from saved intent; a restarted process never assumes the previous state. */
+    private suspend fun startMonitoring(services: MonitoringServices) {
+        services.composition.start()
+        services.controller.reconcileOnProcessStart()
+    }
+
+    private fun buildMonitoring(
+        consentStore: ConsentStore,
+        recipientStore: RecipientStore,
+        smsRuleStore: SmsRuleStore,
+        delivery: DeliveryServices,
+    ): MonitoringServices {
+        val identity = EventIdentity(keyedHasher)
+        val device: suspend () -> DeviceIdentity = {
+            val current = settingsStore.get()
+            DeviceIdentity(current.deviceId, current.deviceLabel)
+        }
+        val watermarks = DataStoreCallLogWatermarkStore(settingsStore)
+        val callLog = AndroidCallLogReader(context)
+        val diagnostics = DiagnosticsLog(clock)
+        val readiness = AppReadinessInputProvider(
+            settings = settingsStore,
+            consent = consentStore,
+            recipients = recipientStore,
+            probe = permissionProbe,
+            hasToken = { ((tokenManager.currentGeneration() as? Outcome.Success)?.value?.value ?: 0L) >= 1 },
+        )
+        val composition = MonitoringComposition(
+            scope = dataStoreScope,
+            monitoring = monitoringController,
+            consent = consentStore,
+            settings = settingsStore,
+            smsRules = smsRuleStore,
+            probe = permissionProbe,
+            watermarks = watermarks,
+            coordinator = delivery.coordinator,
+            callEvents = CallEventFactory(identity, device),
+            clock = clock,
+            diagnostics = diagnostics,
+            reconciliation = WorkManagerReconciliationScheduler(context),
+            sdkInt = android.os.Build.VERSION.SDK_INT,
+        )
+        val source = AndroidPlatformNoticeSource(
+            hub = noticeHub,
+            identity = identity,
+            device = device,
+            sims = AndroidSimInfoProvider(context),
+            callLog = callLog,
+            callChanges = AndroidCallLogChangeSource(context),
+            watermarks = watermarks,
+        )
+        val controller = AndroidMonitoringController(
+            settings = settingsStore,
+            inputs = AppMonitoringInputs(consentStore, recipientStore, tokenManager, permissionProbe, readiness),
+            notification = notificationController,
+            service = serviceLauncher,
+            source = source,
+            host = composition,
+            bus = authorityChanges,
+            clock = clock,
+            lastBootAt = { clock.now().minusMillis(android.os.SystemClock.elapsedRealtime()) },
+        )
+        monitoringController.attach(controller)
+        return MonitoringServices(noticeHub, controller, composition, diagnostics, callLog)
+    }
+
     private fun buildRepositories(database: RelayDatabase): Repositories {
         val events = RoomEventRepository(database, fieldCipher, clock)
         val consentStore = RoomConsentStore(database, clock, authorityChanges)
@@ -297,12 +425,15 @@ class AppContainer(
             scheduler = scheduler,
             nextDueAt = { deliveryRepository.nextDueAt() },
         )
+        val smsRuleStore = RoomSmsRuleStore(database, fieldCipher, keyedHasher, clock)
+        val monitoring = buildMonitoring(consentStore, recipientStore, smsRuleStore, delivery)
         return Repositories(
             database = database,
             events = events,
             consent = consentStore,
             recipients = recipientStore,
-            smsRules = RoomSmsRuleStore(database, fieldCipher, keyedHasher, clock),
+            smsRules = smsRuleStore,
+            monitoring = monitoring,
             deliveries = deliveryRepository,
             delivery = delivery,
             history = RoomHistoryStore(database, fieldCipher, clock),
@@ -321,6 +452,7 @@ data class Repositories(
     val smsRules: SmsRuleStore,
     val deliveries: DeliveryRepository,
     val delivery: DeliveryServices,
+    val monitoring: MonitoringServices,
     val history: HistoryStore,
     val updateHistory: UpdateHistoryStore,
     val retention: RetentionStore,

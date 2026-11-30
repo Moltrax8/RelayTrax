@@ -57,13 +57,13 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P07-04 | retention boundaries, `recordId` batching, active-lease protection and orphan cleanup | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
 | P07-05 | retry denied after revocation, manual-retry budget, ambiguous resolution, single cancel and lock access rules | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
 | P07-06 | settings persistence/theme/device label/phone region/app lock/lock timeout/accessibility | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
-| P08-01 | state transitions and unavailable capability | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
-| P08-02 | stop/revoke races, active indicator, no bypass | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
-| P08-03 | reboot default-off/on/denied | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
-| P08-04 | synthetic source integration new-only, multipart/repeated-callback deduplication | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
-| P08-05 | actual Redmi screen-off, OS restrictions, force-stop and reboot | Hardware | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
-| P08-06 | actual device owner-consented synthetic new-event tests, verify no raw content or past history | Hardware | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
-| P08-07 | foreground-service/notification permission, API 34+ `dataSync` timeout degradation, `Service.onTimeout` where available and boot-receiver behavior documented and tested on API 29 and the pinned target SDK; no silent background start. | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
+| P08-01 | state transitions and unavailable capability | Software | [phase](phases/P08_BACKGROUND.md) | PASS | [P08](../docs/evidence/P08.md) |
+| P08-02 | stop/revoke races, active indicator, no bypass | Software | [phase](phases/P08_BACKGROUND.md) | PASS | [P08](../docs/evidence/P08.md) |
+| P08-03 | reboot default-off/on/denied | Software | [phase](phases/P08_BACKGROUND.md) | PASS | [P08](../docs/evidence/P08.md) |
+| P08-04 | synthetic source integration new-only, multipart/repeated-callback deduplication | Software | [phase](phases/P08_BACKGROUND.md) | PASS | [P08](../docs/evidence/P08.md) |
+| P08-05 | actual Redmi screen-off, OS restrictions, force-stop and reboot | Hardware | [phase](phases/P08_BACKGROUND.md) | BLOCKED | [P08](../docs/evidence/P08.md) |
+| P08-06 | actual device owner-consented synthetic new-event tests, verify no raw content or past history | Hardware | [phase](phases/P08_BACKGROUND.md) | BLOCKED | [P08](../docs/evidence/P08.md) |
+| P08-07 | foreground-service/notification permission, API 34+ `dataSync` timeout degradation, `Service.onTimeout` where available and boot-receiver behavior documented and tested on API 29 and the pinned target SDK; no silent background start. | Software | [phase](phases/P08_BACKGROUND.md) | PASS | [P08](../docs/evidence/P08.md) |
 | P09-01 | no update/new stable/prerelease/private/error | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
 | P09-02 | malformed metadata/wrong repo/redirect/size cap/manifest fetch | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |
 | P09-03 | corrupted/interrupted/cancelled download cleanup | Software | [phase](phases/P09_UPDATER.md) | NOT_RUN | — |

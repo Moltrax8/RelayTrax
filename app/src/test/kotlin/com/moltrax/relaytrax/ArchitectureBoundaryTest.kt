@@ -27,6 +27,23 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    fun `platform and delivery modules depend only on domain`() {
+        assertOnlyDomainProjectDependency(File("../core/platform/build.gradle.kts").readText(), ":core:platform")
+        assertOnlyDomainProjectDependency(File("../core/delivery/build.gradle.kts").readText(), ":core:delivery")
+    }
+
+    @Test
+    fun `platform adapters hold no policy queue or transport dependency`() {
+        val forbidden = listOf("DeliveryCoordinator", "NotificationTransport", "SmsNoticePolicy", "CallNoticePolicy", "EventRepository")
+        val offenders = File("../core/platform/src/main").walkTopDown()
+            .filter { it.extension == "kt" }
+            .filter { file -> forbidden.any { file.readText().contains(it) } }
+            .map { it.name }
+            .toList()
+        assertTrue("platform code must not reach policy, queue or transport: $offenders", offenders.isEmpty())
+    }
+
+    @Test
     fun `telegram and ui modules depend only on domain`() {
         assertOnlyDomainProjectDependency(File("../core/telegram/build.gradle.kts").readText(), ":core:telegram")
         assertOnlyDomainProjectDependency(File("../core/ui/build.gradle.kts").readText(), ":core:ui")
