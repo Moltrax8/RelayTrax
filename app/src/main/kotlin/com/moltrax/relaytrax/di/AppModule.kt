@@ -41,6 +41,9 @@ import com.moltrax.relaytrax.delivery.AppAuthorityProvider
 import com.moltrax.relaytrax.delivery.DeliveryCoordinator
 import com.moltrax.relaytrax.delivery.DeliveryRunner
 import com.moltrax.relaytrax.delivery.QueueScheduler
+import com.moltrax.relaytrax.delivery.RetentionWorker
+import com.moltrax.relaytrax.delivery.RetentionScheduler
+import com.moltrax.relaytrax.delivery.WorkManagerRetentionScheduler
 import com.moltrax.relaytrax.delivery.RetryPolicy
 import com.moltrax.relaytrax.delivery.WorkManagerQueueScheduler
 import com.moltrax.relaytrax.domain.ports.JitterSource
@@ -238,6 +241,8 @@ class AppContainer(
 
     private var deliveryObserver: kotlinx.coroutines.Job? = null
 
+    val retentionScheduler: RetentionScheduler = WorkManagerRetentionScheduler(context)
+
     /**
      * Startup reconciliation, then follow authority changes for the life of the process. Anything
      * missed while the process was dead is covered by the reconciliation, never by a resend.
@@ -247,6 +252,7 @@ class AppContainer(
         deliveryObserver?.cancel()
         deliveryObserver = services.coordinator.observe(authorityChanges, dataStoreScope)
         services.nextDueAt()?.let { services.scheduler.scheduleAt(it) }
+        retentionScheduler.schedule()
     }
 
     private fun buildRepositories(database: RelayDatabase): Repositories {
@@ -287,6 +293,7 @@ class AppContainer(
                 clock = clock,
                 ids = ids,
             ),
+            retention = RetentionWorker(RoomRetentionStore(database, clock), settingsStore, clock),
             scheduler = scheduler,
             nextDueAt = { deliveryRepository.nextDueAt() },
         )
@@ -323,6 +330,7 @@ data class Repositories(
 class DeliveryServices(
     val coordinator: DeliveryCoordinator,
     val runner: DeliveryRunner,
+    val retention: RetentionWorker,
     val scheduler: QueueScheduler,
     private val nextDueAt: suspend () -> java.time.Instant?,
 ) {

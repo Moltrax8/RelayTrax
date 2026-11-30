@@ -263,8 +263,15 @@ interface DeliveryDao {
     )
     suspend fun clearTerminal(before: Long): Int
 
-    @Query("SELECT * FROM deliveries ORDER BY updated_at ASC LIMIT :limit")
-    suspend fun nextRetentionBatch(limit: Int): List<DeliveryEntity>
+    // Only rows retention can act on: finished rows, and waiting rows past their expiry. Rows that
+    // must be kept (sending, ambiguous, still waiting) would otherwise fill every batch and starve
+    // the finished rows behind them.
+    @Query(
+        "SELECT * FROM deliveries WHERE state IN ('SENT','FAILED','CANCELLED','EXPIRED') " +
+            "OR (state IN ('PENDING','RETRYING') AND expires_at <= :now) " +
+            "ORDER BY updated_at ASC LIMIT :limit",
+    )
+    suspend fun nextRetentionBatch(now: Long, limit: Int): List<DeliveryEntity>
 
     @Query(
         "DELETE FROM deliveries WHERE id = :id AND (lease_until IS NULL OR lease_until <= :now)",

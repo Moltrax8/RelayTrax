@@ -61,7 +61,7 @@ class RoomHistoryStore(
         val items = rows.mapNotNull { row -> row.toItem(now) }
         val nextCursor = if (rows.size == boundedLimit && rows.isNotEmpty()) {
             val last = rows.last()
-            Cursor("${last.occurredAt}:${last.id}")
+            encodeCursor(last.occurredAt, last.id)
         } else {
             null
         }
@@ -152,11 +152,23 @@ class RoomHistoryStore(
         )
     }
 
+    /**
+     * The position to resume from, as an opaque token rather than a raw identifier. It is only
+     * ever produced here and read back here; anything that does not decode is treated as the end.
+     */
+    private fun encodeCursor(occurredAt: Long, id: String): Cursor {
+        val raw = "v1|$occurredAt|$id".toByteArray(Charsets.UTF_8)
+        return Cursor(java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(raw))
+    }
+
     private fun parseCursor(cursor: Cursor): Pair<Long, String>? {
-        val separator = cursor.value.indexOf(':')
-        if (separator <= 0 || separator == cursor.value.lastIndex) return null
-        val time = cursor.value.substring(0, separator).toLongOrNull() ?: return null
-        val id = cursor.value.substring(separator + 1)
+        val decoded = runCatching {
+            String(java.util.Base64.getUrlDecoder().decode(cursor.value), Charsets.UTF_8)
+        }.getOrNull() ?: return null
+        val parts = decoded.split('|', limit = 3)
+        if (parts.size != 3 || parts[0] != "v1") return null
+        val time = parts[1].toLongOrNull() ?: return null
+        val id = parts[2].takeIf { it.isNotEmpty() } ?: return null
         return time to id
     }
 
