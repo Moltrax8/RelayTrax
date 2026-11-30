@@ -20,3 +20,7 @@ rootProject.name = "RelayTrax"
 include(":app")
 include(":core:domain")
 include(":core:platform")
+include(":core:data")
+include(":core:security")
+include(":core:telegram")
+include(":core:ui")

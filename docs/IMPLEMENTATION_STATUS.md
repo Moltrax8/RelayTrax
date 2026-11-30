@@ -2,16 +2,16 @@
 
 Spec version: 2.5
 Repository: https://github.com/Moltrax8/RelayTrax
-Current `main` HEAD: `d618cbb` (P00 squash merge)
-Last updated: 2026-11-29
+Current `main` HEAD: `0ca216c` (P00 docs follow-up)
+Last updated: 2026-11-30
 
 | Phase | Software status | Hardware status | PR | Merge SHA | Evidence |
 |---|---|---|---|---|---|
 | P00 | SOFTWARE_VERIFIED | PASS | [#1](https://github.com/Moltrax8/RelayTrax/pull/1) | `d618cbb` | [P00](evidence/P00.md) |
-| P01 | NOT_STARTED | NOT_RUN | — | — | — |
-| P02 | NOT_STARTED | NOT_RUN | — | — | — |
-| P03 | NOT_STARTED | NOT_RUN | — | — | — |
-| P04 | NOT_STARTED | NOT_RUN | — | — | — |
+| P01 | BLOCKED | NOT_RUN | — | — | [P01](evidence/P01.md) |
+| P02 | SOFTWARE_VERIFIED | NOT_RUN | — | — | [P02](evidence/P02.md) |
+| P03 | SOFTWARE_VERIFIED | NOT_RUN | — | — | [P03](evidence/P03.md) |
+| P04 | SOFTWARE_VERIFIED | NOT_RUN | — | — | [P04](evidence/P04.md) |
 | P05 | NOT_STARTED | NOT_RUN | — | — | — |
 | P06 | NOT_STARTED | NOT_RUN | — | — | — |
 | P07 | NOT_STARTED | NOT_RUN | — | — | — |
@@ -27,6 +27,10 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VE
 - No open P00 software or hardware blocker.
 - **P00 merged:** squash-merged as `d618cbb` on `main` via [PR #1](https://github.com/Moltrax8/RelayTrax/pull/1).
 - P00 restricted-permission go/no-go is **PASS** on the Redmi Note 9S: `RECEIVE_SMS`, `READ_CALL_LOG` and `READ_PHONE_STATE` were granted through the normal installer and standard runtime dialogs. No workaround was used. See [DEVICE_COMPATIBILITY.md](DEVICE_COMPATIBILITY.md).
+- **P01 is BLOCKED on the device.** The Redmi was connected for part of the session and the instrumented tests ran, which found and fixed three real bugs (see [evidence/P01.md](evidence/P01.md)). The final rerun was refused by MIUI's on-screen install confirmation (`INSTALL_FAILED_USER_RESTRICTED`) because nobody could tap it, so the fixes are not yet confirmed on the device.
+- **P04 software gate passes** (237 JVM tests, lint 0 errors). One P01 DataStore concurrency test failed once under load and is recorded as intermittent in [evidence/P04.md](evidence/P04.md). See also [evidence/P04.md](evidence/P04.md).
+- **P03 software gate passes** (scripted Telegram only; no live call, nothing on the phone). See [evidence/P03.md](evidence/P03.md).
+- **P02 software gate passes** (120 JVM tests, lint 0 errors); nothing from P02 has run on the phone. See [evidence/P02.md](evidence/P02.md).
 
 ## Definition of ready checklist
 
@@ -50,3 +54,14 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VE
 - Hardware model/build and evidence (if actually tested): Xiaomi Redmi Note 9S, Android 10/API 29, MIUI 12.0.3 (`V12.0.3.0.QJWMIXM`); normal ADB installer, runtime grants, revoked/denied cases, notification, screen-off/on, reboot and reinstall all observed; see [DEVICE_COMPATIBILITY.md](DEVICE_COMPATIBILITY.md)
 - PR URL, required checks and merge SHA: [PR #1](https://github.com/Moltrax8/RelayTrax/pull/1), squash-merged as `d618cbb`; `main` has no branch protection on this plan, so no required checks are enforced
 - Outstanding limitations / next phase prerequisites: lint warnings are non-blocking; `POST_NOTIFICATIONS` on API 33+ and the `UNSUPPORTED` hardware state were not exercised on this API 29 device; the emulator UI smoke test was skipped by owner request and the UI was verified on the actual Redmi instead. P01 may start after the P00 software gate; no later feature inherits P00's hardware result.
+
+### P01 entry
+
+- Phase / spec version / start HEAD / finish HEAD: P01 / 2.5 / `0ca216c` / uncommitted working tree on `main`
+- Actual changed files/modules: `:core:domain` P01 models and ports, `:core:data`, `:core:security`, `:app` composition root and startup gate, Room schema export, backup rules, ADR 0002; see [evidence/P01.md](evidence/P01.md)
+- Commands, exit codes, test counts: `gradlew --no-daemon clean build lint` → success, 0 lint errors, 3 warnings; 59 JVM/Robolectric tests, 0 failures, 0 skipped; instrumented tests compile but are not run
+- Acceptance IDs and statuses: P01-01 PASS, P01-02 PASS, P01-03 PASS, P01-04 BLOCKED, P01-05 PASS, P01-06 PASS
+- Security/privacy review and fixes: keyed HMAC lookup columns, randomized ciphertext for display, AAD-bound AES-256-GCM, vault in `noBackupFilesDir`, backup excluded, no plaintext scan findings, no logging calls, domain kept platform-free
+- Hardware model/build and evidence (if actually tested): **not tested** — Redmi Note 9S was unplugged; `adb devices` returned no device
+- PR URL, required checks and merge SHA: none yet; no commit, push or PR
+- Outstanding limitations / next phase prerequisites: run `:core:security:connectedDebugAndroidTest` and `:core:data:connectedDebugAndroidTest` on the Redmi, then change P01-04 and the P01 status if it passes. No P01 port may be widened without an ADR.

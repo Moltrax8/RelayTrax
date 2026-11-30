@@ -8,5 +8,7 @@ package com.moltrax.relaytrax.domain
  */
 sealed interface Outcome<out T> {
     data class Success<T>(val value: T) : Outcome<T>
-    data class Failure(val failure: Failure) : Outcome<Nothing>
+    data class Failure(
+        val failure: com.moltrax.relaytrax.domain.Failure,
+    ) : Outcome<Nothing>
 }
