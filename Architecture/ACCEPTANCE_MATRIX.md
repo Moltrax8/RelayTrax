@@ -14,7 +14,7 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P01-01 | module dependency/build checks and every P01 port signature matches `ARCHITECTURE.md`. | Software | [phase](phases/P01_FOUNDATION.md) | PASS | [P01](../docs/evidence/P01.md) |
 | P01-02 | schema uniqueness, rollback and migration fixture | Software | [phase](phases/P01_FOUNDATION.md) | PASS | [P01](../docs/evidence/P01.md) |
 | P01-03 | defaults and concurrent settings update | Software | [phase](phases/P01_FOUNDATION.md) | PASS | [P01](../docs/evidence/P01.md) |
-| P01-04 | secret round trip, corruption and key loss (instrumented where needed) | Software | [phase](phases/P01_FOUNDATION.md) | BLOCKED | [P01](../docs/evidence/P01.md) |
+| P01-04 | secret round trip, corruption and key loss (instrumented where needed) | Software | [phase](phases/P01_FOUNDATION.md) | PASS | [P01](../docs/evidence/P01.md) |
 | P01-05 | backup exclusions and no plaintext token or raw SMS fields | Software | [phase](phases/P01_FOUNDATION.md) | PASS | [P01](../docs/evidence/P01.md) |
 | P01-06 | encrypted-field equality/uniqueness uses keyed HMAC; deterministic `EventIdentity` is stable for the same source tuple; recipient re-approval reuses the row, clears `revokedAt` and increments the stored generation exactly once; no plaintext sender key or chat identity in DB, indexes or logs. | Software | [phase](phases/P01_FOUNDATION.md) | PASS | [P01](../docs/evidence/P01.md) |
 | P02-01 | fresh install disabled; onboarding completion does not require consent or permissions | Software | [phase](phases/P02_CONSENT_UI.md) | PASS | [P02](../docs/evidence/P02.md) |
