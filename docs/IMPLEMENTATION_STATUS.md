@@ -2,7 +2,7 @@
 
 Spec version: 2.5
 Repository: https://github.com/Moltrax8/RelayTrax
-Current `main` HEAD: `848a4af` (P01-P04 squash merge, PR #2)
+Current `main` HEAD: `39b299a` (P11 squash merge, PR #9; later commits only record merge SHAs)
 Last updated: 2026-11-30
 
 | Phase | Software status | Hardware status | PR | Merge SHA | Evidence |
@@ -18,7 +18,7 @@ Last updated: 2026-11-30
 | P08 | SOFTWARE_VERIFIED | NOT_RUN | [#6](https://github.com/Moltrax8/RelayTrax/pull/6) | `15c93b3` | [P08](evidence/P08.md) |
 | P09 | SOFTWARE_VERIFIED | NOT_RUN | [#7](https://github.com/Moltrax8/RelayTrax/pull/7) | `31185d2` | [P09](evidence/P09.md) |
 | P10 | SOFTWARE_VERIFIED | NOT_RUN | [#8](https://github.com/Moltrax8/RelayTrax/pull/8) | `5fa0d76` | [P10](evidence/P10.md) |
-| P11 | BLOCKED | BLOCKED | PR_P11 | MERGE_P11 | [P11](evidence/P11.md) |
+| P11 | BLOCKED | BLOCKED | [#9](https://github.com/Moltrax8/RelayTrax/pull/9) | `39b299a` | [P11](evidence/P11.md) |
 
 Status values: `NOT_STARTED`, `IN_PROGRESS`, `SOFTWARE_VERIFIED`, `BLOCKED`, `VERIFIED`. Hardware gates use `NOT_RUN`, `PASS`, `FAIL`, `BLOCKED`. A software pass never substitutes for a hardware gate.
 
