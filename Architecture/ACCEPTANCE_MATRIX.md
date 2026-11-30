@@ -51,12 +51,12 @@ Gate meanings: `Software` = JVM/unit/lint/CI or emulator-instrumented where stat
 | P06-05 | 429/transient/permanent/ambiguity, expiry, attempt budget, manual retry budget, duplicate-risk acknowledgement and explicit ambiguous resolution | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
 | P06-06 | independent recipient outcomes and no raw secret payload/log | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
 | P06-07 | multi-recipient fan-out is all-or-nothing per event and returns per-recipient results; queue cap enforced transactionally. | Software | [phase](phases/P06_DELIVERY.md) | PASS | [P06](../docs/evidence/P06.md) |
-| P07-01 | stable pagination/filter/empty state | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
-| P07-02 | correct stats including ambiguity | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
-| P07-03 | clear history preserves pending and ambiguous work | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
-| P07-04 | retention boundaries, `recordId` batching, active-lease protection and orphan cleanup | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
-| P07-05 | retry denied after revocation, manual-retry budget, ambiguous resolution, single cancel and lock access rules | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
-| P07-06 | settings persistence/theme/device label/phone region/app lock/lock timeout/accessibility | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | NOT_RUN | — |
+| P07-01 | stable pagination/filter/empty state | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
+| P07-02 | correct stats including ambiguity | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
+| P07-03 | clear history preserves pending and ambiguous work | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
+| P07-04 | retention boundaries, `recordId` batching, active-lease protection and orphan cleanup | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
+| P07-05 | retry denied after revocation, manual-retry budget, ambiguous resolution, single cancel and lock access rules | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
+| P07-06 | settings persistence/theme/device label/phone region/app lock/lock timeout/accessibility | Software | [phase](phases/P07_HISTORY_SETTINGS.md) | PASS | [P07](../docs/evidence/P07.md) |
 | P08-01 | state transitions and unavailable capability | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
 | P08-02 | stop/revoke races, active indicator, no bypass | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |
 | P08-03 | reboot default-off/on/denied | Software | [phase](phases/P08_BACKGROUND.md) | NOT_RUN | — |

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.moltrax.relaytrax.R
+import com.moltrax.relaytrax.domain.LocalStats
 import com.moltrax.relaytrax.domain.MonitoringState
 import com.moltrax.relaytrax.domain.policy.Readiness
 import com.moltrax.relaytrax.domain.policy.ReadinessReason
@@ -50,6 +51,9 @@ fun DashboardRoute(
     onOpenTelegram: () -> Unit = {},
     onOpenRules: () -> Unit = {},
     onOpenCalls: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    stats: LocalStats = LocalStats.EMPTY,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -64,6 +68,9 @@ fun DashboardRoute(
         onOpenTelegram = onOpenTelegram,
         onOpenRules = onOpenRules,
         onOpenCalls = onOpenCalls,
+        onOpenHistory = onOpenHistory,
+        onOpenSettings = onOpenSettings,
+        stats = stats,
         modifier = modifier,
     )
 }
@@ -81,6 +88,9 @@ fun DashboardContent(
     onOpenTelegram: () -> Unit = {},
     onOpenRules: () -> Unit = {},
     onOpenCalls: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    stats: LocalStats = LocalStats.EMPTY,
 ) {
     Column(
         modifier = modifier
@@ -147,6 +157,13 @@ fun DashboardContent(
         OutlinedButton(onClick = onOpenConsent, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.action_open_consent))
         }
+        StatsLine(stats)
+        OutlinedButton(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.action_open_history))
+        }
+        OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.action_open_settings))
+        }
         OutlinedButton(onClick = onOpenCalls, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.action_open_calls))
         }
@@ -192,4 +209,19 @@ private fun reasonResource(reason: ReadinessReason): Int = when (reason) {
     ReadinessReason.TOKEN_MISSING -> R.string.reason_token_missing
     ReadinessReason.NOTIFICATIONS_BLOCKED -> R.string.reason_notifications_blocked
     ReadinessReason.MONITORING_UNAVAILABLE -> R.string.reason_monitoring_unavailable
+}
+
+@Composable
+private fun StatsLine(stats: LocalStats) {
+    // Pending is never counted as sent; "needs review" is the ambiguous count on its own.
+    val waiting = stats.pending + stats.sending + stats.retrying
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.history_stats_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.history_stat_sent, stats.sent))
+            Text(stringResource(R.string.history_stat_waiting, waiting))
+            Text(stringResource(R.string.history_stat_review, stats.ambiguous))
+            Text(stringResource(R.string.history_stat_failed, stats.failed))
+        }
+    }
 }

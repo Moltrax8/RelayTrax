@@ -30,7 +30,12 @@ import com.moltrax.relaytrax.domain.FailureKind
 import com.moltrax.relaytrax.domain.Outcome
 import com.moltrax.relaytrax.feature.calls.CallSettingsRoute
 import com.moltrax.relaytrax.feature.calls.CallSettingsViewModel
+import com.moltrax.relaytrax.domain.LocalStats
 import com.moltrax.relaytrax.feature.dashboard.AppReadinessInputProvider
+import com.moltrax.relaytrax.feature.history.HistoryRoute
+import com.moltrax.relaytrax.feature.history.HistoryViewModel
+import com.moltrax.relaytrax.feature.settings.SettingsRoute
+import com.moltrax.relaytrax.feature.settings.SettingsViewModel
 import com.moltrax.relaytrax.feature.dashboard.DashboardRoute
 import com.moltrax.relaytrax.feature.dashboard.DashboardViewModel
 import com.moltrax.relaytrax.feature.dashboard.LockCardState
@@ -113,6 +118,7 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
                         )
                     }
                     val unlocked = lockState is LockState.Unlocked
+                    val stats by repositories.history.observeStats().collectAsStateWithLifecycle(LocalStats.EMPTY)
                     DashboardRoute(
                         viewModel = vm,
                         lockCard = LockCardState(
@@ -137,6 +143,9 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
                         onOpenTelegram = { requestedName = Route.DESTINATIONS.name },
                         onOpenRules = { requestedName = Route.SMS_RULES.name },
                         onOpenCalls = { requestedName = Route.CALL_SETTINGS.name },
+                        onOpenHistory = { requestedName = Route.HISTORY.name },
+                        onOpenSettings = { requestedName = Route.SETTINGS.name },
+                        stats = stats,
                     )
                 }
 
@@ -188,7 +197,25 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
                     CallSettingsRoute(vm, onOpenPermissions = { requestedName = Route.DIAGNOSTICS.name })
                 }
 
-                Route.HISTORY, Route.SETTINGS, Route.UPDATES,
+                Route.HISTORY -> {
+                    val vm: HistoryViewModel = viewModel {
+                        HistoryViewModel(repositories.history, repositories.delivery.coordinator, container.clock)
+                    }
+                    HistoryRoute(vm)
+                }
+
+                Route.SETTINGS -> {
+                    val vm: SettingsViewModel = viewModel {
+                        SettingsViewModel(container.settingsStore, lock, container.retentionScheduler)
+                    }
+                    SettingsRoute(
+                        viewModel = vm,
+                        onOpenConsent = { requestedName = Route.ONBOARDING.name },
+                        onOpenDiagnostics = { requestedName = Route.DIAGNOSTICS.name },
+                    )
+                }
+
+                Route.UPDATES,
                 -> Text(stringResource(R.string.placeholder_coming), Modifier.padding(16.dp))
             }
         }

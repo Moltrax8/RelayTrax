@@ -40,7 +40,7 @@ class RoomRetentionStore(
                     expiresAt = null,
                 )
             }
-            RetentionKind.DELIVERY -> database.deliveryDao().nextRetentionBatch(bounded)
+            RetentionKind.DELIVERY -> database.deliveryDao().nextRetentionBatch(now.toEpochMilli(), bounded)
                 .map(::toCandidate)
             RetentionKind.AUDIT -> database.auditEventDao().nextBatch(bounded).map { entity ->
                 RetentionCandidate(

@@ -68,6 +68,10 @@ class InMemoryDeliveryRepository(
         rows[record.id.value] = record
     }
 
+    fun removeAll(ids: List<DeliveryId>) {
+        ids.forEach { rows.remove(it.value) }
+    }
+
     override suspend fun enqueueAll(
         notice: SafeNotice,
         authorities: List<DeliveryAuthority>,
