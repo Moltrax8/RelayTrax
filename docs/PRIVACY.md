@@ -8,7 +8,7 @@ leave it are the notices you approved and, if you ask, a check of GitHub for a n
 | To | What | When |
 |---|---|---|
 | Your approved Telegram chats (through the Telegram Bot API) | A short notice: the rule label you chose, the device label, the time, optionally the SIM label; for calls only the fields you enabled. It always says "Message content: withheld". | When an approved sender's SMS arrives, or an enabled call category happens |
-| GitHub (`github.com` hosts only) | An anonymous request for the public release list and files | Only when you open Updates and tap check or download |
+| GitHub (`github.com` hosts only) | An anonymous request for the public release list and files | When the app opens (at most every six hours, no identifying data) to look for a newer release, and when you choose to download; nothing downloads or installs without your tap |
 
 Not sent anywhere: SMS text, one-time codes, contacts (unless you enable that call field), your bot token,
 analytics, crash reports. There are none.

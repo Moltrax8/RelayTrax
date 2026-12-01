@@ -34,6 +34,7 @@ import com.moltrax.relaytrax.feature.history.HistoryRoute
 import com.moltrax.relaytrax.feature.history.HistoryViewModel
 import com.moltrax.relaytrax.feature.settings.SettingsRoute
 import com.moltrax.relaytrax.feature.updates.UpdateRoute
+import com.moltrax.relaytrax.feature.updates.UpdatePrompt
 import com.moltrax.relaytrax.feature.updates.UpdateViewModel
 import com.moltrax.relaytrax.feature.settings.SettingsViewModel
 import com.moltrax.relaytrax.feature.dashboard.DashboardRoute
@@ -151,6 +152,7 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
                         onOpenSettings = { requestedName = Route.SETTINGS.name },
                         stats = stats,
                     )
+                    UpdatePrompt(repositories.updates?.coordinator) { requestedName = Route.UPDATES.name }
                 }
 
                 Route.DIAGNOSTICS -> FeasibilityRoute()
@@ -222,7 +224,7 @@ fun RelayNavHost(container: AppContainer, repositories: Repositories) {
 
                 Route.UPDATES -> {
                     val updates = repositories.updates
-                    val vm: UpdateViewModel = viewModel { UpdateViewModel(updates?.coordinator) }
+                    val vm: UpdateViewModel = viewModel { UpdateViewModel(updates?.coordinator, autoCheck = true) }
                     UpdateRoute(vm, permissionSettings = { updates?.launcher?.permissionSettingsIntent() ?: Intent() })
                 }
             }

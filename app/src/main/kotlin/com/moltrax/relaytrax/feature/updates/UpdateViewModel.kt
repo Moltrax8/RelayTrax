@@ -37,11 +37,15 @@ sealed interface UpdateUi {
  * Drives check, download and install one explicit user step at a time. Nothing downloads without
  * a tap, and "installer opened" is not reported as installed.
  */
-class UpdateViewModel(private val coordinator: UpdateCoordinator?) : ViewModel() {
+class UpdateViewModel(private val coordinator: UpdateCoordinator?, autoCheck: Boolean = false) : ViewModel() {
 
     private val _state = MutableStateFlow<UpdateUi>(if (coordinator == null) UpdateUi.Unavailable else UpdateUi.Idle)
     val state: StateFlow<UpdateUi> = _state.asStateFlow()
     private var job: Job? = null
+
+    init {
+        if (autoCheck) check()
+    }
 
     fun check() {
         val updater = coordinator ?: return

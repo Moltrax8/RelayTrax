@@ -334,6 +334,11 @@
     <string name="updates_title">Updates</string>
     <string name="updates_current">Installed version: %1$s (build %2$d)</string>
     <string name="dashboard_degraded_body">One part is not working, usually a missing permission. Open Permissions and diagnostics below to see which.</string>
+    <string name="update_prompt_title">A new version is available</string>
+    <string name="update_prompt_version">RelayTrax %1$s (%2$s)</string>
+    <string name="update_prompt_whats_new">What&#8217;s new</string>
+    <string name="update_prompt_now">Update now</string>
+    <string name="update_prompt_later">Later</string>
     <string name="updates_intro">RelayTrax checks only its own stable releases on GitHub. Nothing downloads or installs until you choose, and Android always asks you to confirm.</string>
     <string name="updates_unavailable">Updates are unavailable in this build.</string>
     <string name="updates_check">Check for updates</string>
