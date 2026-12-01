@@ -103,8 +103,7 @@ fun DashboardContent(
         )
 
         val (statusLabel, tone) = statusPresentation(state.status.state)
-        val inactive = state.status.state == MonitoringState.INACTIVE || state.status.state == MonitoringState.BLOCKED
-        HeroCard(statusLabel, tone, inactive, onStart, onStop)
+        HeroCard(statusLabel, tone, state.status.state, onStart, onStop)
 
         messageResource(state.message)?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
 

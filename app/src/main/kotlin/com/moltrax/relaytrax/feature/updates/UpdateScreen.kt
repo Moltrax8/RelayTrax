@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.moltrax.relaytrax.BuildConfig
 import com.moltrax.relaytrax.R
 import com.moltrax.relaytrax.domain.ReleaseCandidate
 import com.moltrax.relaytrax.domain.UpdateBlockReason
@@ -43,6 +44,7 @@ fun UpdateRoute(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
+        Text(stringResource(R.string.updates_current, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
         Text(stringResource(R.string.updates_intro))
         when (val ui = state) {
             UpdateUi.Unavailable -> Text(stringResource(R.string.updates_unavailable))

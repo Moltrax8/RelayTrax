@@ -21,19 +21,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.moltrax.relaytrax.R
 import com.moltrax.relaytrax.domain.LocalStats
+import com.moltrax.relaytrax.domain.MonitoringState
 import com.moltrax.relaytrax.ui.StatusChip
 import com.moltrax.relaytrax.ui.StatusTone
 
-/** The one place that says whether monitoring is on, with the primary actions right under it. */
+/**
+ * The one place that says whether monitoring is on. A single button always does the opposite of the current
+ * state: Stop is shown in every state except INACTIVE (including starting, stopping, degraded and blocked), so
+ * nothing that is running can lack a Stop button.
+ */
 @Composable
 fun HeroCard(
     statusLabel: Int,
     tone: StatusTone,
-    showInactiveBody: Boolean,
+    state: MonitoringState,
     onStart: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val running = state != MonitoringState.INACTIVE
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -41,19 +47,24 @@ fun HeroCard(
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             StatusChip(label = stringResource(statusLabel), tone = tone)
-            if (showInactiveBody) {
+            val hint = when (state) {
+                MonitoringState.INACTIVE, MonitoringState.BLOCKED -> R.string.dashboard_inactive_body
+                MonitoringState.DEGRADED -> R.string.dashboard_degraded_body
+                else -> null
+            }
+            hint?.let {
                 Text(
-                    stringResource(R.string.dashboard_inactive_body),
+                    stringResource(it),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onStart, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_start)) }
-                // Stop is deliberately unconditional: no lock, readiness or onboarding state disables it.
-                FilledTonalButton(onClick = onStop, modifier = Modifier.weight(1f)) {
+            if (running) {
+                FilledTonalButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.action_stop))
                 }
+            } else {
+                Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_start)) }
             }
         }
     }

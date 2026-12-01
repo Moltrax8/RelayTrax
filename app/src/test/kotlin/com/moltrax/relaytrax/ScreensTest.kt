@@ -138,19 +138,20 @@ class ScreensTest {
     }
 
     @Test
-    fun aFreshDashboardIsExplicitlyInactiveAndStopIsAvailable() {
-        var stopped = 0
-        dashboard(onStop = { stopped++ })
+    fun aFreshDashboardIsExplicitlyInactiveAndOffersOnlyStart() {
+        var started = 0
+        dashboard(onStart = { started++ })
 
         compose.onNodeWithText(text(R.string.monitoring_inactive)).assertExists()
         compose.onNodeWithText(text(R.string.dashboard_inactive_body)).assertExists()
-        compose.onNodeWithText(text(R.string.action_stop)).performScrollTo().assertIsEnabled()
+        compose.onNodeWithText(text(R.string.action_stop)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.action_start)).performScrollTo().assertIsEnabled()
             .assertHasClickAction().performClick()
-        assertEquals(1, stopped)
+        assertEquals(1, started)
     }
 
     @Test
-    fun stopStaysEnabledInEveryMonitoringState() {
+    fun theSingleControlOffersStopInEveryStateExceptInactive() {
         var current by mutableStateOf(MonitoringState.INACTIVE)
         compose.setContent {
             RelayTraxTheme {
@@ -164,9 +165,16 @@ class ScreensTest {
         for (state in MonitoringState.entries) {
             current = state
             compose.waitForIdle()
-            compose.onNodeWithText(text(R.string.action_stop)).performScrollTo()
-                .assertIsEnabled().assertHasClickAction()
+            if (state == MonitoringState.INACTIVE) {
+                compose.onNodeWithText(text(R.string.action_start)).assertExists()
+                compose.onNodeWithText(text(R.string.action_stop)).assertDoesNotExist()
+            } else {
+                compose.onNodeWithText(text(R.string.action_stop)).performScrollTo()
+                    .assertIsEnabled().assertHasClickAction()
+                compose.onNodeWithText(text(R.string.action_start)).assertDoesNotExist()
+            }
         }
+        // The last enum entry is not INACTIVE, so Stop is on screen and enabled.
         compose.onNodeWithText(text(R.string.action_stop)).assertIsEnabled()
     }
 
@@ -237,7 +245,8 @@ class ScreensTest {
             }
         }
         compose.onNodeWithText(text(R.string.action_start)).performScrollTo().assertIsEnabled()
-        compose.onNodeWithText(text(R.string.action_stop)).performScrollTo().assertIsEnabled()
+        compose.onNodeWithText(text(R.string.action_stop)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.action_open_history)).performScrollTo().assertIsEnabled()
         compose.onNodeWithText(text(R.string.action_open_diagnostics)).performScrollTo().assertIsEnabled()
     }
 }
