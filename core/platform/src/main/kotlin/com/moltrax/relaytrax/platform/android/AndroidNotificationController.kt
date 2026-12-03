@@ -55,7 +55,7 @@ class AndroidNotificationController(
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(texts.title)
             .setContentText(textFor(status.state))
-            .setOngoing(true)
+            .setOngoing(status.state != MonitoringState.BLOCKED)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)

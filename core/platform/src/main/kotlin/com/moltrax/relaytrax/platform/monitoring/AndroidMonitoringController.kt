@@ -107,6 +107,10 @@ class AndroidMonitoringController(
         if (now.state == MonitoringState.INACTIVE || now.state == MonitoringState.STOPPING || startedAt == null) {
             return@withLock now.state
         }
+        // The app is on screen, so the system allows the service to start again (a restarted process lost it).
+        if (!serviceRunning && now.state != MonitoringState.BLOCKED && service.start() is Outcome.Success) {
+            serviceRunning = true
+        }
         settle(startedAt)
     }
 
