@@ -72,7 +72,8 @@ android {
             buildConfigField("boolean", "UPDATE_ALLOW_DEBUG_SIGNER", "true")
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfigs.findByName("release")?.let { signingConfig = it }
             buildConfigField("String", "UPDATE_SIGNER_SHA256", "\"$releaseSigners\"")
             buildConfigField("boolean", "UPDATE_ALLOW_DEBUG_SIGNER", "false")
