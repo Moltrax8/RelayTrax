@@ -140,6 +140,7 @@ fun DashboardContent(
             }
         }
 
+        AutostartCard()
         StatsCard(stats)
         NavGroup(
             listOf(

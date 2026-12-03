@@ -358,4 +358,8 @@
     <string name="updates_installer_opened">The installer was opened. Confirm there to finish; RelayTrax records the update once the new version is running.</string>
     <string name="updates_install_cancelled">The installation was cancelled.</string>
     <string name="updates_failed">Update stopped: %1$s</string>
+    <string name="autostart_title">Keep SMS forwarding working</string>
+    <string name="autostart_body">On Xiaomi phones, turn on Autostart for RelayTrax. Without it the phone cannot wake the app when a text arrives. The app cannot check this switch, so it is only a reminder.</string>
+    <string name="autostart_open">Open Autostart</string>
+    <string name="autostart_done">Done</string>
 </resources>
