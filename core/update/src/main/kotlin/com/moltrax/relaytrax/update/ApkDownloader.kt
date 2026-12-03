@@ -38,6 +38,7 @@ class ApkDownloader(
         val partial = File(directory, "relaytrax-${candidate.versionCode}.apk.part")
         val target = File(directory, "relaytrax-${candidate.versionCode}.apk")
         partial.delete()
+        reusable(target, candidate)?.let { return Outcome.Success(it) }
         target.delete()
 
         val digest = MessageDigest.getInstance("SHA-256")
@@ -75,6 +76,22 @@ class ApkDownloader(
                 target.delete()
             }
         }
+    }
+
+    /** A finished download of this exact release is kept, so leaving and reopening the app does not fetch it again. */
+    private fun reusable(target: File, candidate: ReleaseCandidate): DownloadedApk? {
+        if (!target.isFile || target.length() != candidate.manifest.sizeBytes) return null
+        val digest = MessageDigest.getInstance("SHA-256")
+        target.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val hash = digest.digest().toHex()
+        return if (hash == candidate.manifest.sha256) DownloadedApk(target.path, target.length(), hash) else null
     }
 
     /** Removes every leftover download. Safe to call at any time. */
