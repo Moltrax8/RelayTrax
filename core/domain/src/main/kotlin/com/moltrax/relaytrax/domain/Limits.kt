@@ -20,7 +20,7 @@ object Limits {
     val RETENTION_DAYS_ALLOWED: Set<Int> = setOf(7, 30, 90, 180)
     const val DEFAULT_RETENTION_DAYS: Int = 30
     const val AUDIT_RETENTION_DAYS: Long = 30
-    const val UPDATE_CHECK_CACHE_HOURS: Long = 6
+    const val UPDATE_CHECK_CACHE_MINUTES: Long = 15
 
     const val MAX_APK_BYTES: Long = 150L * 1024 * 1024
     const val MAX_RELEASE_MANIFEST_BYTES: Long = 64L * 1024

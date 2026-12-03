@@ -208,14 +208,14 @@ class GitHubReleaseSourceTest {
     }
 
     @Test
-    fun theLookupIsCachedForSixHoursAndForcingBypassesIt() = runTest {
+    fun theLookupIsCachedForFifteenMinutesAndForcingBypassesIt() = runTest {
         serve(release())
         fetch(force = false)
         val first = http.requests.size
         fetch(force = false)
         assertEquals(first, http.requests.size)
 
-        clock.instant = clock.instant.plus(Duration.ofHours(5))
+        clock.instant = clock.instant.plus(Duration.ofMinutes(5))
         fetch(force = false)
         assertEquals(first, http.requests.size)
 
@@ -223,7 +223,7 @@ class GitHubReleaseSourceTest {
         assertTrue(http.requests.size > first)
         val afterForce = http.requests.size
 
-        clock.instant = clock.instant.plus(Duration.ofHours(7))
+        clock.instant = clock.instant.plus(Duration.ofMinutes(20))
         fetch(force = false)
         assertTrue(http.requests.size > afterForce)
     }

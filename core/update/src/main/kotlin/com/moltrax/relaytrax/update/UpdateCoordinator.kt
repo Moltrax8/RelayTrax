@@ -39,10 +39,10 @@ class UpdateCoordinator(
     private val clock: Clock,
 ) {
 
-    /** At launch: skipped if the last check was within six hours, and never downloads anything. */
+    /** At launch: skipped if the last check was within fifteen minutes, and never downloads anything. */
     suspend fun checkOnLaunch(): Outcome<UpdateDecision> {
         val last = settings.get().lastUpdateCheckAt
-        if (last != null && Duration.between(last, clock.now()) < Duration.ofHours(Limits.UPDATE_CHECK_CACHE_HOURS)) {
+        if (last != null && Duration.between(last, clock.now()) < Duration.ofMinutes(Limits.UPDATE_CHECK_CACHE_MINUTES)) {
             return Outcome.Success(UpdateDecision.UpToDate)
         }
         return check(force = false)

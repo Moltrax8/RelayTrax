@@ -31,7 +31,7 @@ class GitHubReleaseSource(
     private val clock: Clock,
     private val owner: String = "Moltrax8",
     private val repo: String = "RelayTrax",
-    private val cacheTtl: Duration = Duration.ofHours(Limits.UPDATE_CHECK_CACHE_HOURS),
+    private val cacheTtl: Duration = Duration.ofMinutes(Limits.UPDATE_CHECK_CACHE_MINUTES),
 ) : ReleaseSource {
 
     private var cachedAt: Instant? = null

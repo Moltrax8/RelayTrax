@@ -135,13 +135,13 @@ class UpdateCoordinatorTest {
     }
 
     @Test
-    fun theLaunchCheckIsSkippedWithinSixHoursAndRunsAfter() = runTest {
+    fun theLaunchCheckIsSkippedWithinFifteenMinutesAndRunsAfter() = runTest {
         coordinator.checkOnLaunch()
         assertEquals(1, source.calls)
-        clock.instant = clock.instant.plus(Duration.ofHours(5))
+        clock.instant = clock.instant.plus(Duration.ofMinutes(5))
         assertEquals(UpdateDecision.UpToDate, (coordinator.checkOnLaunch() as Outcome.Success).value)
         assertEquals(1, source.calls)
-        clock.instant = clock.instant.plus(Duration.ofHours(2))
+        clock.instant = clock.instant.plus(Duration.ofMinutes(15))
         coordinator.checkOnLaunch()
         assertEquals(2, source.calls)
     }

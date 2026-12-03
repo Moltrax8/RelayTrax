@@ -26,7 +26,7 @@ import com.moltrax.relaytrax.domain.UpdateDecision
 import com.moltrax.relaytrax.update.UpdateCoordinator
 
 /**
- * Asks once per launch whether a newer stable release exists (at most every six hours, see
+ * Asks once per launch whether a newer stable release exists (at most every fifteen minutes, see
  * [UpdateCoordinator.checkOnLaunch]) and shows what changed. It never downloads: "Update now" only opens the
  * update screen, where the user still taps Download and then confirms in Android's installer. Failures are silent;
  * the manual check on the update screen reports them.
